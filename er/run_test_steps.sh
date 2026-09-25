@@ -2,13 +2,20 @@
 # Steps 10-13 of README section 3 on the test split, in order, stopping at the first failure.
 # Run from er/ after `source .env.sh`:   bash run_test_steps.sh
 # Safe to rerun: finished encodings (work/emb/*.npy) are reused; every other step overwrites.
+# Works on macOS (Apple GPU) and Linux (CUDA, e.g. SageMaker).
 set -u
 mkdir -p logs
+
+AWAKE=""                                                   # macOS: keep the Mac from sleeping
+command -v caffeinate >/dev/null 2>&1 && AWAKE="caffeinate -dims"
+TIMER=""                                                   # time + peak RAM: BSD -l, GNU -v
+if /usr/bin/time -l true >/dev/null 2>&1; then TIMER="/usr/bin/time -l"
+elif /usr/bin/time -v true >/dev/null 2>&1; then TIMER="/usr/bin/time -v"; fi
 
 run() {   # run <log> <command...>: keeps the log free of progress bars, records time and peak RAM
     local log=$1; shift
     echo "=== $(date '+%F %T') $*" | tee -a "$log"
-    /usr/bin/time -l caffeinate -dims "$@" 2>&1 | perl -pe 'BEGIN { $| = 1 } s/\r/\n/g' \
+    $TIMER $AWAKE "$@" 2>&1 | perl -pe 'BEGIN { $| = 1 } s/\r/\n/g' \
         | grep --line-buffered -v -E "^Batches|^Loading weights|^ *$" >> "$log"
     local rc=${PIPESTATUS[0]}
     echo "=== exit $rc $(date '+%F %T')" | tee -a "$log"

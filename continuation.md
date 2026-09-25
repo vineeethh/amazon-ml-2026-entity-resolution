@@ -58,6 +58,8 @@ for c in france us india; do python -m src.run block --split test --country $c; 
 bash run_test_steps.sh 2>&1 | tee logs/run_test_steps.out
 ```
 
+On AWS SageMaker (Linux, NVIDIA GPU) instead: [docs/sagemaker.md](docs/sagemaker.md).
+
 Checks after the rebuild:
 - prepare: test S1 1,732,544 / S2 4,887,273 / S3 5,082,316 rows.
 - normalize: test S1 france 259,452 / us 663,106 / india 809,986; pool france 1,434,993 /
@@ -152,6 +154,7 @@ continuation.md             this file
 README.md                   older Kaggle-notebook description; points to er/README.md
 pipeline.ipynb              older Kaggle notebook (not used)
 docs/Documentation_template.md   organizers' methodology template (blank)
+docs/sagemaker.md           steps 10-13 on AWS SageMaker
 utils/validate_submission.py     organizers' validator
 er/README.md                run guide; §8 = first-run results, changes and timings
 er/run_test_steps.sh        steps 10-13 in one command
