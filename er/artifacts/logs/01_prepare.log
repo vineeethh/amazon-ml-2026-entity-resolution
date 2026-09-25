@@ -1,0 +1,9 @@
+  wrote work/raw/train_s1.parquet rows=2,206,821
+  wrote work/raw/train_s2.parquet rows=5,034,616
+  wrote work/raw/train_s3.parquet rows=5,285,603
+  wrote work/raw/test_s1.parquet rows=1,732,544
+  wrote work/raw/test_s2.parquet rows=4,887,273
+  wrote work/raw/test_s3.parquet rows=5,082,316
+  wrote work/raw/train_gt_pairs.parquet pairs=7,638,365
+  sample: S1=330,664 (lockbox=49,424) pool=1,545,689
+[prepare] done in 33s

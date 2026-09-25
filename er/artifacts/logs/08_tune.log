@@ -1,0 +1,33 @@
+  tuning on out-of-fold predictions (dev folds):
+    0.97728  {'method': 'thr', 't1': 0.6, 't2': 0.7}
+    0.97708  {'method': 'thr', 't1': 0.6, 't2': 0.6}
+    0.97703  {'method': 'thr', 't1': 0.6, 't2': 0.75}
+    0.97687  {'method': 'thr', 't1': 0.5, 't2': 0.7}
+    0.97687  {'method': 'bestk', 'floor': 0.3}
+  chosen rule: {'method': 'thr', 't1': 0.6, 't2': 0.7}   dev OOF macro-F0.5 = 0.97728
+  LOCKBOX macro-F0.5 = 0.97701
+    india: F0.5=0.97112  (blocking ceiling 0.99171)
+    us: F0.5=0.98094  (blocking ceiling 0.99765)
+  LOCO india (model never saw india): F0.5=0.95266
+  LOCO us (model never saw us): F0.5=0.97384
+[tune] done in 75s
+       76.28 real       132.67 user        15.49 sys
+          2990604288  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             4534297  page reclaims
+                  50  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+              545510  involuntary context switches
+       1367605062189  instructions retired
+        526929654719  cycles elapsed
+          3373207656  peak memory footprint
+EXIT=0
+EXIT=0

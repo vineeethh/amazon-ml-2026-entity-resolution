@@ -1,0 +1,12 @@
+  block test france: S1=259,452 pool=1,434,993 pairs=5,695,053 (22.0/S1) in 8s
+[block] done in 8s
+        9.25 real        41.13 user         5.97 sys
+          4293055984  peak memory footprint
+  block test us: S1=663,106 pool=3,817,031 pairs=14,750,215 (22.2/S1) in 31s
+[block] done in 31s
+       32.07 real       126.83 user        25.39 sys
+         13720138952  peak memory footprint
+  block test india: S1=809,986 pool=4,717,565 pairs=18,633,385 (23.0/S1) in 44s
+[block] done in 44s
+       45.47 real       179.57 user        36.87 sys
+         19070420272  peak memory footprint

@@ -1,0 +1,21 @@
+== encode, current model
+  multilingual-e5-small    france  s1     2,154 texts/s  -> full 259,452 rows =   2.0 min
+  multilingual-e5-small    france  pool   2,332 texts/s  -> full 1,434,993 rows =  10.3 min
+  multilingual-e5-small    us      s1     2,361 texts/s  -> full 663,106 rows =   4.7 min
+  multilingual-e5-small    us      pool   2,299 texts/s  -> full 3,817,031 rows =  27.7 min
+  multilingual-e5-small    india   s1     1,546 texts/s  -> full 809,986 rows =   8.7 min
+  multilingual-e5-small    india   pool   1,665 texts/s  -> full 4,717,565 rows =  47.2 min
+  multilingual-e5-small: projected test encode = 100.6 min
+== encode, bigger model (2k texts per role; needs a ~1.1 GB download once)
+  multilingual-e5-base     france  s1       596 texts/s  -> full 259,452 rows =   7.3 min
+  multilingual-e5-base     france  pool     620 texts/s  -> full 1,434,993 rows =  38.6 min
+  multilingual-e5-base     us      s1       670 texts/s  -> full 663,106 rows =  16.5 min
+  multilingual-e5-base     us      pool     654 texts/s  -> full 3,817,031 rows =  97.2 min
+  multilingual-e5-base     india   s1       453 texts/s  -> full 809,986 rows =  29.8 min
+  multilingual-e5-base     india   pool     445 texts/s  -> full 4,717,565 rows = 176.7 min
+  multilingual-e5-base: projected test encode = 366.1 min
+== GPU search at test size
+  search india  : forward  38.4 min + reverse  21.7 min
+  search us     : forward  28.2 min + reverse  13.9 min
+  search france : forward   2.4 min + reverse   2.0 min
+  projected test search = 106.6 min

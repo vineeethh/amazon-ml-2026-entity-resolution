@@ -103,6 +103,9 @@ Run each step from `er/`, logging to `logs/`. After each step compare the printe
 | 12 | `python -m src.run predict 2>&1 \| tee logs/12_predict.log` | `CHECKS: PASS`. Mean predicted matches per S1 by country; France should look like the others |
 | 13 | `python ../utils/validate_submission.py -m output/matching_results.tsv -c output/candidate_pairs.tsv -t ../dataset/test --check-ids` | PASS |
 
+Steps 10-13 in one command, stopping at the first failure: `bash run_test_steps.sh`
+(writes `logs/10_*` to `logs/13_*`, with time and peak RAM per step).
+
 Spot check for step 3 (paste into `python`):
 
 ```python
@@ -170,7 +173,8 @@ TSVs from `output/` into `output/`, and add the filled `Documentation_template.m
 
 ## 8. First full local run (M4, 10 cores, 16 GB) - results, changes, resuming
 
-**Status (2026-09-25):** steps 1-9 done; step 10 (embed test) not finished yet.
+**Status (2026-09-25):** steps 1-9 done; steps 10-13 started 18:27 on the M4 with
+`run_test_steps.sh`. Where to pick up and what comes after: [../continuation.md](../continuation.md).
 
 Gates so far:
 
@@ -204,17 +208,8 @@ Measured times on this Mac (an M5 or M5 Pro is faster, especially `embed`):
 
 ### Resuming on another machine at step 10
 
-git does not carry `work/` (GBs, derived from the competition data). Either run from step 1
-(~40 min here before step 10), or copy these files from the machine that ran steps 1-9 into the
-same paths under `er/` (~3 GB; share privately, never via git), with the same commit and `.env.sh`:
-
-```text
-work/norm/test_*                    step 10-11 inputs (cleaned text, keys, name frequencies)
-work/cand/blk_test_*                step 9 output
-work/raw/test_*.parquet             ids, country list, final checks
-work/model/lgb.txt iso.pkl meta.json decision.json    trained model + decision rule
-work/emb/test_*.npy                 optional: finished encodings are reused, not redone
-```
-
-Then start at step 10. Do not rerun steps 1-9 there: new normalize output would no longer match
-the copied blocking candidates and model.
+`work/` is not in git (6.7 GB, many files over GitHub's 100 MB limit). The slow results of steps
+1-9 are committed instead in `artifacts/`: `maps.json` (step 2), `model/` (steps 7-8: LightGBM,
+calibration, feature list, decision rule) and `logs/`. Restore them, rebuild the test-side inputs
+of steps 1, 3 and 9 (~4 min; checked identical to the originals except 0.01% of blocking pairs),
+then run `bash run_test_steps.sh`. Exact commands: [../continuation.md](../continuation.md) §2.

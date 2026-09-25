@@ -1,0 +1,28 @@
+  fold 0: best_iter=1388 valid_rows=1,730,682
+  fold 1: best_iter=1168 valid_rows=1,724,524
+  fold 2: best_iter=1291 valid_rows=1,734,900
+  fold 3: best_iter=1305 valid_rows=1,720,695
+  fold 4: best_iter=1135 valid_rows=1,721,054
+  top features (gain): emb_cos, rgap_simple, blk_rrank, num_tset, ad_tset, nn_tset, ns_jw, gap_simple, legal_eq, blk_n, num_jacc, ntok_cand, name_freq, ad_tsort, nm_tsort
+  LOCO: trained without 'india', predicted 3,472,216 rows
+  LOCO: trained without 'us', predicted 5,159,639 rows
+[train] done in 1434s
+     1435.28 real      8578.82 user       484.85 sys
+          6427525120  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2568663  page reclaims
+               15571  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 284  voluntary context switches
+           121222043  involuntary context switches
+      69220622518160  instructions retired
+      30385158648033  cycles elapsed
+          6484679352  peak memory footprint
+EXIT=0

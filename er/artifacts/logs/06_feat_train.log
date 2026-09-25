@@ -1,0 +1,22 @@
+  features train india: 4,085,923 pairs, 45 cols in 27s
+  features train us: 6,067,663 pairs, 45 cols in 33s
+[features] done in 60s
+       61.17 real       175.23 user        17.18 sys
+         11738431488  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             8268455  page reclaims
+               29561  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               50336  voluntary context switches
+              250362  involuntary context switches
+       2199594730598  instructions retired
+        656019981575  cycles elapsed
+         13735359160  peak memory footprint
+EXIT=0

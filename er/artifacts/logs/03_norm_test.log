@@ -1,0 +1,10 @@
+  test s1 us: 663,106
+  test s1 france: 259,452
+  test s1 india: 809,986
+  test pool india: 2,312,565
+  test pool france: 703,378
+  test pool us: 1,871,330
+  test pool india: 4,717,565
+  test pool france: 1,434,993
+  test pool us: 3,817,031
+[normalize] done in 82s

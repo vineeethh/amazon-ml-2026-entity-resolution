@@ -1,7 +1,8 @@
 # Business Entity Resolution — pipeline
 
 > **Run guide: [er/README.md](er/README.md)** (local Apple Silicon Mac, step by step, with the first
-> run's results in §8). This file describes the earlier Kaggle-notebook setup.
+> run's results in §8). Where the run stands and how to finish it: [continuation.md](continuation.md).
+> This file describes the earlier Kaggle-notebook setup.
 
 One pipeline, CPU and GPU steps together. Run it on a Kaggle GPU notebook (or any machine
 with a GPU); the GPU is used only in the `embed` step, everything else runs on the CPU cores.
