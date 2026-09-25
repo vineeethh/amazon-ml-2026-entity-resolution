@@ -1,0 +1,13 @@
+# competition data: never commit (copy it into dataset/train and dataset/test locally)
+dataset/
+
+# per-machine environment and everything the pipeline generates
+er/.venv/
+er/work/
+er/output/
+er/logs/
+__pycache__/
+*.pyc
+*.orig
+.ipynb_checkpoints/
+.DS_Store

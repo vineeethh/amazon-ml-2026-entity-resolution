@@ -1,0 +1,14 @@
+# Exact versions installed and imported on an Apple M5 Mac with Python 3.14 (macOS arm64).
+# Any Python 3.11-3.14 works; keep these pins so results are reproducible.
+numpy==2.5.3
+pandas==3.0.6
+pyarrow==25.0.1
+polars==1.44.2
+RapidFuzz==3.14.6
+anyascii==0.3.3
+lightgbm==4.7.0
+scikit-learn==1.9.1
+# embedding step (runs on the Apple GPU via torch "mps", or CUDA if present)
+torch==2.14.0
+sentence-transformers==6.1.0
+transformers==5.17.0
