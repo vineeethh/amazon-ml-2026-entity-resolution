@@ -1,10 +1,10 @@
 # Task for Claude Code: run the "neural retrieve-and-rerank" job on Kaggle (GPU) with the Kaggle CLI
 
-Paste everything below into Claude Code. Fill in the two values first.
+Paste this whole file into Claude Code as it is. Every command is ready to run.
 
 ```text
-KAGGLE_USER = <your Kaggle username>
-DATA_REF    = manideep3183/er-test-bundle      (change only if step 3 tells you to)
+KAGGLE_USER = rohanpagadala
+DATA_REF    = manideep3183/er-test-bundle     (shared with rohanpagadala; change only if step 3 tells you to)
 ```
 
 ---
@@ -49,32 +49,32 @@ Also needed on this machine: `bash`, `python3`, `tar`, `base64`. On Windows, use
 It must contain `train/train_source1.tsv` … `train/train_ground_truth.tsv` and
 `test/test_source1.tsv` … `test/test_source3.tsv`, at any folder depth.
 
-**3a. Preferred: the team's private dataset, shared with you.**
+**3a. The team's private dataset, already shared with rohanpagadala (use this).**
 ```bash
 kaggle datasets files manideep3183/er-test-bundle --page-size 50 | grep -E "test_source1|train_ground_truth"
 ```
 If both files are listed, use `DATA_REF=manideep3183/er-test-bundle` and go to step 4.
 
-**3b. If 3a fails** (403 / not found): ask the owner to share the dataset with your Kaggle
-username. If that isn't possible, upload your own copy of the competition data:
+**3b. Only if 3a fails** (403 / not found): first report it (the share may not have taken effect).
+If the team says so, upload your own copy of the competition data instead:
 ```bash
 # needs the competition files locally in <DATA>/train/*.tsv and <DATA>/test/*.tsv
 mkdir -p er_data_upload && cd <DATA>/.. && zip -qr "$OLDPWD/er_data_upload/er_data.zip" "$(basename <DATA>)/train" "$(basename <DATA>)/test" && cd -
 kaggle datasets init -p er_data_upload
-# edit er_data_upload/dataset-metadata.json: "title": "er-competition-data", "id": "<KAGGLE_USER>/er-competition-data"
+# edit er_data_upload/dataset-metadata.json: "title": "er-competition-data", "id": "rohanpagadala/er-competition-data"
 kaggle datasets create -p er_data_upload          # private by default; processing takes a few minutes
-kaggle datasets status <KAGGLE_USER>/er-competition-data     # wait for "ready"
+kaggle datasets status rohanpagadala/er-competition-data     # wait for "ready"
 ```
-Then use `DATA_REF=<KAGGLE_USER>/er-competition-data`. The notebook unpacks the zip itself if
+Then use `rohanpagadala/er-competition-data` in place of `manideep3183/er-test-bundle` in step 4. The notebook unpacks the zip itself if
 Kaggle keeps it zipped.
 
 ## 4. Push the job (from the repository root)
 
 ```bash
-bash scripts/push_rerank_job.sh <KAGGLE_USER> <DATA_REF>
+bash scripts/push_rerank_job.sh rohanpagadala manideep3183/er-test-bundle
 ```
 
-Expected output: `Kernel version 1 successfully pushed.` and a URL for `<KAGGLE_USER>/er-rerank-job`.
+Expected output: `Kernel version 1 successfully pushed.` and a URL for `rohanpagadala/er-rerank-job`.
 
 The notebook is a private script kernel with **GPU T4 ×2** and **internet on**, and the dataset
 attached. It runs by itself on Kaggle; closing this machine does not stop it. Your account needs
@@ -83,8 +83,8 @@ phone verification for GPU and internet, and about 6 h of free weekly GPU quota.
 ## 5. Watch it, then fetch the results
 
 ```bash
-kaggle kernels status <KAGGLE_USER>/er-rerank-job                # every 15 minutes
-bash scripts/kaggle_logs.sh <KAGGLE_USER>/er-rerank-job 60 40     # readable last 40 log lines
+kaggle kernels status rohanpagadala/er-rerank-job                # every 15 minutes
+bash scripts/kaggle_logs.sh rohanpagadala/er-rerank-job 60 40     # readable last 40 log lines
 ```
 The helper follows a running job for 60 seconds, or prints the finished log.
 
@@ -106,7 +106,7 @@ with rough times:
 Total is about 5-6 h. When the status is `COMPLETE` (or `ERROR`), download only the small files:
 
 ```bash
-kaggle kernels output <KAGGLE_USER>/er-rerank-job -p rr_results \
+kaggle kernels output rohanpagadala/er-rerank-job -p rr_results \
   --file-pattern '^(status\.txt|report\.txt|rr_matching_results\.tsv\.gz|logs/.*)$'
 ```
 
@@ -121,9 +121,9 @@ Re-pushing with the same command creates a new version of the same notebook, sta
 | `STOP: no GPU` | Your account has no GPU access (phone verification / quota). Report it. |
 | `STOP: no internet` | Phone-verify the Kaggle account, then re-push. |
 | `competition data not found` / `train/ and test/ TSVs not found` | Wrong `DATA_REF` or the dataset isn't attached; redo step 3. |
-| `CUDA out of memory` in `rr_train` | `ER_RR_BATCH=32 bash scripts/push_rerank_job.sh <KAGGLE_USER> <DATA_REF>` |
-| `CUDA out of memory` in `bi_train` | `ER_BI_BATCH=128 bash scripts/push_rerank_job.sh …` |
-| Status `ERROR` near 12 h (time limit) | `ER_RR_CAP=10 ER_RR_POS=300000 ER_RR_NEG=400000 bash scripts/push_rerank_job.sh …` |
+| `CUDA out of memory` in `rr_train` | `ER_RR_BATCH=32 bash scripts/push_rerank_job.sh rohanpagadala manideep3183/er-test-bundle` |
+| `CUDA out of memory` in `bi_train` | `ER_BI_BATCH=128 bash scripts/push_rerank_job.sh rohanpagadala manideep3183/er-test-bundle` |
+| Status `ERROR` near 12 h (time limit) | `ER_RR_CAP=10 ER_RR_POS=300000 ER_RR_NEG=400000 bash scripts/push_rerank_job.sh rohanpagadala manideep3183/er-test-bundle` |
 | `WARNING: train sample differs` | The data is a different copy; the run continues. Mention it in the report. |
 | Anything else (Python traceback, `STOP: …`) | Do **not** patch the code. Fetch `status.txt` and `logs/` (section 5 command) and report the last 40 lines of the failing log. |
 
