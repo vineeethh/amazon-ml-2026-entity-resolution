@@ -43,6 +43,7 @@ def emb_path(split, role, country):
 def ensure_dirs():
     for sub in ["raw", "norm", "cand", "feat", "emb", "model", "sample"]:
         (C.WORK / sub).mkdir(parents=True, exist_ok=True)
+    C.MODEL_DIR.mkdir(parents=True, exist_ok=True)
     C.OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -136,3 +137,36 @@ def write_id_lists(all_s1, pairs, id_col, path, header):
         for a, b in full.iter_rows():
             f.write(f"{a}\t{b}\n")
     return full
+
+
+def check_outputs(out):
+    """Same rules as the organizers' validator (run theirs too)."""
+    t1 = pl.read_parquet(raw_path("test", "s1"), columns=["entity_id", "country_key"])
+    pool_ids = set(pl.concat([pl.read_parquet(raw_path("test", s), columns=["entity_id"])
+                              for s in ("s2", "s3")])["entity_id"].to_list())
+    rd = lambda p: pl.read_csv(p, separator="\t", infer_schema=False, quote_char=None).fill_null("")
+    m, cnd = rd(out / "matching_results.tsv"), rd(out / "candidate_pairs.tsv")
+    errs = []
+    for name, df, col in [("matching", m, "matched_entity_ids"), ("candidates", cnd, "candidate_entity_ids")]:
+        if df.height != t1.height or df["source1_entity_id"].n_unique() != df.height:
+            errs.append(f"{name}: row count / duplicate S1 problem")
+        if set(df["source1_entity_id"].to_list()) != set(t1["entity_id"].to_list()):
+            errs.append(f"{name}: S1 ids differ from test_source1")
+        for lst in df[col].to_list():
+            ids = [x for x in lst.split(",") if x]
+            if len(ids) != len(set(ids)) or any(not (x.startswith("S2-") or x.startswith("S3-")) for x in ids) \
+                    or any(x not in pool_ids for x in ids):
+                errs.append(f"{name}: bad id list {lst[:80]}")
+                break
+    cm = dict(zip(cnd["source1_entity_id"].to_list(), cnd["candidate_entity_ids"].to_list()))
+    for s, lst in zip(m["source1_entity_id"].to_list(), m["matched_entity_ids"].to_list()):
+        if lst and not set(lst.split(",")) <= set(cm.get(s, "").split(",")):
+            errs.append(f"matched ids not in candidates for {s}")
+            break
+    n = m.with_columns(pl.col("matched_entity_ids").str.split(",").list.eval(
+        pl.element().filter(pl.element() != "")).list.len().alias("k")).join(
+        t1.rename({"entity_id": "source1_entity_id"}), on="source1_entity_id")
+    print("  predicted matches per S1 by country:")
+    print(n.group_by("country_key").agg(pl.col("k").mean().round(2).alias("mean_k"),
+                                        (pl.col("k") == 0).mean().round(4).alias("share_empty")).sort("country_key"))
+    print("  CHECKS:", "PASS" if not errs else "FAIL -> " + "; ".join(errs))

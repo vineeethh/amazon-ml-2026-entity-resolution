@@ -1,0 +1,216 @@
+eda_report.py  pandas=3.0.3  data=dataset
+
+========================================================================
+1. FILES AND LOADING
+========================================================================
+train_s1  rows= 2206821 raw_lines= 2206821 OK; columns_ok=True; cells_with_quote_char=4
+train_s2  rows= 5034616 raw_lines= 5034616 OK; columns_ok=True; cells_with_quote_char=6
+train_s3  rows= 5285603 raw_lines= 5285603 OK; columns_ok=True; cells_with_quote_char=0
+train_gt  rows= 2206821 raw_lines= 2206821 OK; columns_ok=True; cells_with_quote_char=0
+test_s1   rows= 1732544 raw_lines= 1732544 OK; columns_ok=True; cells_with_quote_char=134
+test_s2   rows= 4887273 raw_lines= 4887273 OK; columns_ok=True; cells_with_quote_char=349
+test_s3   rows= 5082316 raw_lines= 5082316 OK; columns_ok=True; cells_with_quote_char=330
+
+========================================================================
+2. SOURCE FILES: IDS, EMPTY FIELDS, RAW COUNTRY LABELS
+========================================================================
+train_s1: dup_ids=0 wrong_prefix=0 empty_name=0 empty_address=0
+    country labels: {'US': 1323633, 'India': 883188}
+train_s2: dup_ids=0 wrong_prefix=0 empty_name=0 empty_address=168967
+    country labels: {'US': 3016817, 'India': 2017799}
+train_s3: dup_ids=0 wrong_prefix=0 empty_name=0 empty_address=175916
+    country labels: {'US': 3170056, 'India': 2115547}
+test_s1: dup_ids=0 wrong_prefix=0 empty_name=0 empty_address=0
+    country labels: {'India': 809986, 'US': 663106, 'France': 259452}
+test_s2: dup_ids=0 wrong_prefix=0 empty_name=0 empty_address=129408
+    country labels: {'India': 2312565, 'US': 1871330, 'France': 703378}
+test_s3: dup_ids=0 wrong_prefix=0 empty_name=0 empty_address=136098
+    country labels: {'India': 2405000, 'US': 1945701, 'France': 731615}
+
+========================================================================
+3. SIZES AND CANDIDATE DENSITY PER COUNTRY (country labels normalized)
+========================================================================
+train 'india'        S1=  883188 S2= 2017799 S3= 2115547  (S2+S3)/S1=4.68
+train 'us'           S1= 1323633 S2= 3016817 S3= 3170056  (S2+S3)/S1=4.67
+test  'france'       S1=  259452 S2=  703378 S3=  731615  (S2+S3)/S1=5.53
+test  'india'        S1=  809986 S2= 2312565 S3= 2405000  (S2+S3)/S1=5.82
+test  'us'           S1=  663106 S2= 1871330 S3= 1945701  (S2+S3)/S1=5.76
+Countries in test but not in train: ['france']
+
+========================================================================
+4. GROUND TRUTH (train)
+========================================================================
+rows=2206821 unique_S1=2206821 dup_S1_rows=0 S1_missing_from_GT=0 GT_S1_not_in_source1=0
+singleton rate (empty list): 5.6%  <- an all-empty file would score this
+singleton rate by country: {'india': 5.6, 'us': 5.6}
+matches per S1 (all):  {0: '5.6%', 1: '5.4%', 2: '17.0%', 3: '24.1%', 4: '21.9%', 5: '14.6%', '6+': '11.4%'}  mean=3.46
+matches per S1 (S2):   {0: '13.0%', 1: '35.8%', 2: '29.6%', 3: '15.1%', 4: '5.4%', 5: '1.1%'}  mean=1.67
+matches per S1 (S3):   {0: '12.1%', 1: '32.5%', 2: '30.3%', 3: '16.9%', 4: '6.6%', 5: '1.6%', '6+': '0.1%'}  mean=1.79
+matches per non-singleton S1: mean=3.67 max=11
+rows with duplicate IDs inside the list: 0
+EXCLUSIVITY: S2/S3 IDs appearing in >1 GT row = 0  -> each S2/S3 record belongs to at most one S1
+matched IDs not found in train S2/S3 files: 0 
+share of S2 records matched to some S1: 73.4%; S3: 74.6% (the rest are distractors)
+matched pairs: 7638365; same country label: 100.0%
+
+========================================================================
+5. TEXT PROFILE PER FILE x COUNTRY
+========================================================================
+cols: n | name_tokens | addr_tokens | nonASCII_name | nonASCII_addr | 6digit(PIN) | 5digit | ZIP+4 | landmark_cue
+train_s1 'india'       883188 | 3.7 | 12.4 | 0.0% | 0.1% | 0.4% | 0.3% | 0.0% | 13.5%
+train_s1 'us'         1323633 | 3.5 | 5.9 | 0.0% | 0.0% | 0.7% | 10.9% | 0.0% | 0.0%
+train_s2 'india'      2017799 | 5.3 | 11.6 | 27.9% | 23.7% | 1.2% | 1.1% | 0.0% | 11.5%
+train_s2 'us'         3016817 | 3.5 | 5.5 | 6.7% | 0.0% | 1.9% | 10.5% | 0.0% | 0.0%
+train_s3 'india'      2115547 | 4.6 | 10.6 | 18.5% | 22.5% | 1.1% | 1.0% | 0.0% | 8.7%
+train_s3 'us'         3170056 | 3.6 | 5.9 | 6.8% | 0.0% | 1.8% | 10.5% | 0.0% | 0.0%
+test_s1  'france'      259452 | 3.1 | 8.7 | 15.7% | 28.3% | 0.0% | 0.4% | 0.0% | 0.0%
+test_s1  'india'       809986 | 3.7 | 12.4 | 0.0% | 0.1% | 0.4% | 0.3% | 0.0% | 13.5%
+test_s1  'us'          663106 | 3.5 | 5.9 | 0.0% | 0.0% | 0.7% | 10.9% | 0.0% | 0.0%
+test_s2  'france'      703378 | 3.3 | 7.0 | 24.5% | 24.1% | 0.0% | 0.5% | 0.0% | 0.0%
+test_s2  'india'      2312565 | 5.5 | 11.7 | 27.6% | 23.8% | 1.2% | 1.1% | 0.0% | 11.6%
+test_s2  'us'         1871330 | 3.6 | 5.6 | 6.2% | 0.0% | 1.9% | 10.7% | 0.0% | 0.0%
+test_s3  'france'      731615 | 3.3 | 7.0 | 23.9% | 24.3% | 0.0% | 0.5% | 0.0% | 0.0%
+test_s3  'india'      2405000 | 4.7 | 10.7 | 18.2% | 22.9% | 1.1% | 1.0% | 0.0% | 8.7%
+test_s3  'us'         1945701 | 3.7 | 6.0 | 6.4% | 0.0% | 1.9% | 10.7% | 0.0% | 0.0%
+
+non-ASCII scripts (letter counts) per split x country:
+  train 'india'      {'LATIN': 165}
+  train 'us'         ASCII only
+  test  'france'     {'LATIN': 101635}
+  test  'india'      {'LATIN': 163}
+  test  'us'         ASCII only
+
+========================================================================
+6. MOST FREQUENT TOKENS PER SPLIT x COUNTRY (S1+S2+S3, accents folded)
+========================================================================
+train 'india'
+  names:     limited(1763000), private(1637005), ltd(798870), ट(651958), pvt(533719), ल(408493), ड(375290), म(370034), पर(356397), india(298650), इव(246472), services(190825), llp(178910), com(146845), ட(145841), center(136390), स(128732), ట(115929), ज(114255), ಟ(110616), co(110501), क(107265), industries(96607), enterprises(94422), brothers(94390)
+  addresses: no(2636438), delhi(1259877), road(1007321), nagar(756518), floor(747829), c(591344), mumbai(587915), a(537132), maharashtra(536713), new(494083), west(442730), plot(435163), h(424046), b(418881), o(397576), bangalore(386523), pradesh(378328), mh(325119), city(312094), s(281036), र(273648), pune(273641), kolkata(266782), near(258963), block(243996)
+train 'us'
+  names:     llc(1463694), inc(1091566), l(347557), center(329567), partners(302390), and(300147), s(288117), c(286764), corp(275499), com(267385), group(250650), co(208446), care(205207), of(196146), ltd(181565), associates(170078), services(163459), holdings(154572), d(147725), health(130510), p(120786), lp(110671), pc(103308), a(102992), clinic(100833)
+  addresses: street(839648), road(768057), drive(676158), st(651085), rd(604170), avenue(558038), dr(548030), city(495655), ave(450911), tx(440832), unit(390402), ny(339254), new(321877), nc(313712), texas(296647), lane(289943), oh(282377), north(272955), il(250396), york(238099), ln(232438), carolina(218137), ct(201416), va(197510), tn(197395)
+test 'france'
+  names:     sarl(371521), sas(252882), france(162796), club(129373), de(104210), eurl(100795), s(99563), ecole(87928), amicale(83628), sa(82273), comite(80764), sasu(73614), sci(63630), du(63423), a(63055), maison(62718), centre(58391), groupe(56083), union(51127), com(49784), developpement(49091), fils(48901), sportive(46867), des(46310), cie(41918)
+  addresses: de(1048690), rue(728582), la(480608), r(356827), loire(334419), france(293150), hauts(289655), bordeaux(277474), nouvelle(242802), aquitaine(242531), nantes(238748), lille(221585), du(220354), pays(207396), des(199176), nord(152011), gironde(150787), saint(141363), calais(128762), atlantique(128348), avenue(126497), tourcoing(115914), dunkerque(111538), roubaix(107111), no(94416)
+test 'india'
+  names:     limited(1950017), private(1767452), ltd(876368), ट(749520), pvt(583332), ल(470436), ड(432667), म(427855), पर(406492), india(332319), इव(279876), llp(219160), services(208882), ட(166630), स(152916), center(143245), ज(140632), industries(140227), enterprises(137043), com(135895), ట(132812), ಟ(131271), ventures(125873), group(124120), क(123619)
+  addresses: no(2993975), delhi(1361154), road(1107409), nagar(822366), floor(817524), c(658889), mumbai(647363), a(600886), maharashtra(568044), new(539979), h(487363), west(479074), plot(474679), b(462836), o(442420), bangalore(428707), pradesh(404831), mh(375125), city(341196), र(314721), s(308923), pune(301305), kolkata(295615), near(281222), door(275553)
+test 'us'
+  names:     llc(842543), inc(646723), partners(226429), corp(201532), center(197478), l(195706), group(194931), and(179083), s(172249), co(164599), c(163592), ltd(150405), holdings(136518), com(136043), care(126684), of(118889), associates(103712), services(98572), d(87857), health(79033), p(69829), lp(63393), clinic(61503), pc(59661), the(58303)
+  addresses: street(485262), road(448002), st(403281), drive(392987), rd(378562), dr(342400), avenue(321245), city(302587), ave(280223), tx(256147), unit(216958), new(197837), ny(195840), nc(184514), texas(184338), north(170197), lane(167933), oh(162920), york(146509), il(145682), ln(144799), carolina(136499), ct(123049), virginia(117826), ohio(117309)
+
+========================================================================
+7. HOW SIMILAR ARE TRUE MATCHES vs RANDOM PAIRS? (train)
+========================================================================
+--- true matches S1-S2 (pairs used: 24212)
+  name token jaccard:        n=24212 p10=0.0 p25=0.5 p50=0.67 p75=1.0 p90=1.0 mean=0.63
+  name char-3gram jaccard:   n=24212 p10=0.03 p25=0.52 p50=0.75 p75=1.0 p90=1.0 mean=0.68
+  address token jaccard:     n=24212 p10=0.36 p25=0.5 p50=0.71 p75=0.9 p90=1.0 mean=0.68
+  address number-set jacc.:  n=21112 p10=0.33 p25=0.5 p50=1.0 p75=1.0 p90=1.0 mean=0.80
+  identical name tokens: 25.3%; same tokens, different order: 5.8%
+  postal-like code in both: 5.7%; equal when both present: 93.7%
+--- true matches S1-S3 (pairs used: 25788)
+  name token jaccard:        n=25788 p10=0.0 p25=0.5 p50=0.67 p75=1.0 p90=1.0 mean=0.65
+  name char-3gram jaccard:   n=25788 p10=0.31 p25=0.53 p50=0.74 p75=1.0 p90=1.0 mean=0.70
+  address token jaccard:     n=25788 p10=0.21 p25=0.33 p50=0.5 p75=0.7 p90=0.85 mean=0.52
+  address number-set jacc.:  n=22460 p10=0.33 p25=0.67 p50=1.0 p75=1.0 p90=1.0 mean=0.81
+  identical name tokens: 26.4%; same tokens, different order: 5.6%
+  postal-like code in both: 5.8%; equal when both present: 93.6%
+--- random non-matching pairs, same country (easy negatives) (pairs used: 20000)
+  name token jaccard:        n=20000 p10=0.0 p25=0.0 p50=0.0 p75=0.0 p90=0.14 mean=0.03
+  name char-3gram jaccard:   n=20000 p10=0.0 p25=0.0 p50=0.0 p75=0.03 p90=0.13 mean=0.04
+  address token jaccard:     n=20000 p10=0.0 p25=0.0 p50=0.0 p75=0.0 p90=0.07 mean=0.01
+  address number-set jacc.:  n=17499 p10=0.0 p25=0.0 p50=0.0 p75=0.0 p90=0.0 mean=0.01
+  identical name tokens: 0.0%; same tokens, different order: 0.0%
+  postal-like code in both: 0.9%; equal when both present: 0.0%
+
+========================================================================
+8. NOISE FORENSICS: WHAT CHANGES BETWEEN S1 AND ITS TRUE MATCHES (train)
+========================================================================
+swaps = pairs where exactly one token was replaced by one other token (S1 -> match)
+[S2 name] swaps:   limited->ltd(83589), inc->incorporated(22090), ltd->limited(13722), private->center(7822), private->services(5481), corp->corporation(4109), corporation->corp(2783), private->service(2694), group->inc(2548), co->company(2533), company->co(2528), pc->llc(2448), group->llc(2401), pc->inc(2328), private->partners(2187), limited->smt(1915), limited->shri(1871), limited->dr(1846), limited->sri(1830), limited->mr(1733)
+[S2 name] dropped: limited(527009), private(321634), llc(226547), inc(153229), ltd(122062), pvt(65721), llp(38376), c(36985), group(24997), care(24527), corp(23012), india(19458), pc(19243), associates(19109), p(19009)
+[S2 name] added:   com(193644), ल(168769), ट(151322), पर(149821), ड(148567), म(147808), ltd(128159), इव(117716), center(108004), services(77568), inc(57108), स(47999), l(46433), क(45834), ज(42158)
+[S2 address] swaps:   road->rd(84127), drive->dr(78683), street->st(77159), avenue->ave(57330), lane->ln(34676), court->ct(19506), circle->cir(9690), place->pl(8323), street->saint(7716), boulevard->blvd(5557), trail->trl(4801), orissa->odisha(3015), kerala->keralam(2744), highway->hwy(2067), terrace->ter(1994), parkway->pkwy(1405), plot->door(1230), plot->h(1198), cove->cv(1002), h->door(848)
+[S2 address] dropped: unit(302626), road(288954), street(273566), drive(213773), avenue(176286), lane(93741), city(91906), maharashtra(89461), west(79440), no(78018), 1(54765), court(54728), nagar(54084), pradesh(52403), south(46867)
+[S2 address] added:   st(219516), rd(211155), dr(192707), ave(156668), no(107305), र(99486), null(95530), ln(81556), षटर(77435), मह(77435), door(66517), h(64188), city(60947), a(59798), 1(55598)
+[S3 name] swaps:   limited->ltd(83372), inc->incorporated(18429), ltd->limited(12854), private->center(11073), private->services(7671), private->service(3783), corp->corporation(3344), private->partners(2960), corporation->corp(2323), co->company(2276), company->co(2160), group->llc(2076), limited->shri(1999), pc->llc(1989), limited->dr(1977), group->inc(1977), pc->inc(1975), limited->mr(1964), limited->smt(1930), limited->sri(1921)
+[S3 name] dropped: limited(470789), private(282621), llc(218779), inc(149151), ltd(111876), pvt(55631), c(35996), llp(34648), care(24080), group(24047), india(23411), corp(22281), associates(20666), p(18604), and(18433)
+[S3 name] added:   com(202818), center(127918), ltd(123200), ल(97329), services(90850), ट(87475), पर(86334), ड(85814), म(85170), इव(67585), a(57287), inc(46927), service(44244), l(39591), the(37087)
+[S3 address] swaps:   maharashtra->mh(65817), tx->texas(56433), oh->ohio(28861), il->illinois(25064), tn->tennessee(21781), gujarat->gj(20425), karnataka->ka(20320), in->indiana(20137), ma->massachusetts(17214), az->arizona(16333), telangana->tg(13725), md->maryland(13622), ca->california(13108), wa->washington(13044), al->alabama(12927), rajasthan->rj(12889), ky->kentucky(12533), va->virginia(12379), haryana->hr(12216), ar->arkansas(10686)
+[S3 address] dropped: road(363567), maharashtra(319529), street(284442), tx(222579), drive(213713), unit(190430), pradesh(186941), avenue(179643), ny(171749), nc(158013), oh(142471), il(126279), west(123223), uttar(120878), karnataka(116196)
+[S3 address] added:   mh(227817), st(218525), texas(211073), rd(210876), dr(192275), new(180765), north(165976), york(161597), ave(157361), carolina(155059), dl(146190), ohio(135237), illinois(119851), virginia(114608), no(105015)
+
+========================================================================
+9. REPEATED NAMES IN S1 (chains / branches)
+========================================================================
+train_s1: distinct names=1520684; names used by >1 S1 record=180757 covering 39.3% of rows
+   top repeated: primary care group(253), ear nose throat group(251), pediatric group(222), womens health group(220), physical therapy group(218), pediatric dental group(216), behavioral health group(215), chiropractic group(209), orthopedic group(208), eye group(207)
+test_s1: distinct names=1227453; names used by >1 S1 record=132255 covering 36.8% of rows
+   top repeated: bordeaux club sarl(205), nantes club sarl(157), lille club sarl(147), urgent care group(123), lille club sas(122), bordeaux club sas(118), nantes club sas(117), bordeaux amicale sarl(116), ear nose throat group(112), internal medicine group(111)
+
+========================================================================
+10. ID NUMBERING LEAK CHECK (never use IDs as features)
+========================================================================
+Spearman correlation between S1 ID number and matched ID number: -0.000
+
+========================================================================
+11. RAW EXAMPLES
+========================================================================
+True-match clusters (first line = S1, indented = its matches):
+   S1-15837331: Global Parshwa Systems Private Limited | Plot No. 1027, Gidc Sachin, Taluka, Chorasi, Surat, Gujarat | India
+      S2-721123590: Global Parshwa 5ystems Private Limited | Gujarat, PLOT NO. 1027, GIDC SACHIN, TALUKA, CHORASI, SURAT | India
+      S2-402062554: GLOBAL PARSHWA  SYSTEMS PRIVATE LIMITED | 1027 , GDC SACHIN, TALUKA, CHORASI, SURAT, ગુજરાત | India
+      S2-54970956: globalparshwasys.com | PLOT NO. 1027, GIDC SACHIN, TALUKA, CHORASI, SURAT, Gujarat | India
+      S2-238085148: Global Parshwa Systems Prívate Limited | 1027 , GIDC SACHIN, TALUKA, CHORASI, SURAT, ગુજરાત | India
+      S3-670380850: Global Parshwa Systems Private | No 1027, Gidc Sachin, Taluka, Chorasi, Surat, ગુજરાત | India
+
+   S1-670726954: Shakti Ventures Private Limited | 11-11-59/14, 1 St Floor, Opp Karuna Indane Gas Agency, Viswanadhapu... | India
+      S2-252124989: శక్తి వెంచర్స్ ప్రైవేట్ లిమిటెడ్ | 403 11-11-59/14, 1 ST FLOOR, OPP KARUNA INDANE GAS AGENCY, VISWANAD... | India
+      S2-182566776: శక్తి వెంచర్స్ ప్రైవేట్ లిమిటెడ్ | 403 11-11-59/14, 1 ST FLOOR, OPP KARUNA INDANE GAS AGENCY, VISWANAD... | India
+      S2-839127327: శక్తి వెంచర్స్ ప్రైవేట్ లిమిటెడ్ | PRAKASAM, NULL, 403 11-11-59/14, Andhra Pradesh, 1 ST FLOOR, OPP KA... | India
+      S3-753601141: Private Shakti Ventures Limited | 11-11-59/14, 1 St Floor, Opp Karuna Indane Gas Agency, Viswanadhapu... | India
+      S3-495270110: శక్తి వెంచర్స్ ప్రైవేట్ లిమిటెడ్ | AP, Kurnool Road, 1 St Floor, Opp Karuna Indane Gas Agency, Viswana... | India
+      S3-658167706: Shakti Ventures | AP, Kurnool Road, Podili, 11-11-59/14 | India
+      S3-120646541: Kelodova D.B.A. Shakti Ventures Private Li... | 11-11-59/14, 1 St Floor, Opp Karuna Indane Gas Agency, Viswanadhapu... | India
+
+   S1-226229413: Infinity & Sons | Uttar Pradesh, Shop No 1 Radha Swami Dham Gt Road, Bhadohi, Sant Ra... | India
+      S2-409890306: M/s Infinity & |  | India
+      S3-275654791: Smt Infinity & Si0hsmn | Shop No 1 Radha Swami Dham Gt Road, Bhadohi, Sant Ravi Das Nagar, उ... | India
+      S3-197272035: Infinity & Services | Door No 1 Radha Swami Dham Gt Road, Bhadohi, Sant Ravi Das Nagar, UP | India
+
+   S1-223372371: Lindsey, Ard and Clark Allocation Inc | 7897 200, Lapel, IN | US
+      S2-358365177: Lindsey, Ard and Calrk  Allocation Inc | 7897B 200, N/A, LAPEL, IN | US
+
+   S1-853946851: First Software Enterprises LLC | 462 Pennsylvania Avenue, Unit 3N, Glen Ellyn, IL | US
+      S2-165304627: firstsoftwareenterprises.com | ##462 PENNSYLVANIA AVE, GLEN ELLYN, IL | US
+
+   S1-555982705: Lower Electric, Inc. | 409 Blue Ridge Boulevard, Kansas City, MO | US
+      S2-922139900: LOWER ELECTRIC INC. | ##409 BLUE RIDGE BLVD, KANSAS CITY, MO | US
+
+Singletons (S1 with no match):
+   S1-743483285: American Marshall | 4323 Portland Manor Drive, Florissant, MO | US
+   S1-764236320: Psk Marketing Private Limited | Ernakulam, Kerala, Chandrika Building, 1St Floor Pipeline Road, Pal... | India
+   S1-940152368: Salazar Preferred Industries | 23 Rodgers Street, Vallejo, CA | US
+
+Test-only country 'france' examples:
+   S1-41726612: Mediation Visages Fetes EURL | Dunkerque, 3 Rue de la Bienfaisance, Hauts-de-France | France
+   S1-845965189: Lille Club | 15 BIS Rue d'Arcole, Lille, Hauts-de-France | France
+   S1-881396111: Amicale du Usine | 41 Place de la Cinquième République, Pessac, Nouvelle-Aquitaine | France
+   S2-19087216: JX Sportive | 30 RUE DE MENIN, TOURCOING, Nord | France
+   S2-824918948: ASSOCIATION DE VALOIS EURL | N° 14 R. DE BOULMGNE, TOURCOING | France
+   S2-533464750: École primaire International SCI | NO 12 RUE LOUIS BRALLE, BORDEAUX | France
+   S3-366461218: Tourcoing Loisirs | N°94 R Des Champs, Tourcoing | France
+   S3-911557245: Vigan SASU Comite | 8 Rue André Chenier, Lille, Hauts-de-France | France
+   S3-295250807: Bureau SAS Fetes (France) | 23 Bis Rue De Caulet, Bordeaux | France
+
+========================================================================
+12. KEY FACTS (for the design decisions)
+========================================================================
+row_counts_ok: True
+countries_only_in_test: ['france']
+singleton_rate_train: 5.6%
+exclusivity_holds: True
+same_country_pairs: 100.0%
+id_number_spearman: -0.0
+runtime: 578.8s

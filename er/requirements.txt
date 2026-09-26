@@ -12,3 +12,5 @@ scikit-learn==1.9.1
 torch==2.14.0
 sentence-transformers==6.1.0
 transformers==5.17.0
+# round 3 stacked model (GPU on Kaggle, CPU elsewhere)
+xgboost==3.4.1

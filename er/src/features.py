@@ -7,7 +7,7 @@ import numpy as np
 import polars as pl
 import pyarrow.parquet as pq
 from rapidfuzz import fuzz, process
-from rapidfuzz.distance import JaroWinkler
+from rapidfuzz.distance import JaroWinkler, Levenshtein
 
 from . import config as C
 from . import embed
@@ -71,6 +71,44 @@ def string_features(A, B):
     return f
 
 
+def number_relation(la, lb, fa, fb):
+    """How the candidate's address numbers relate to the S1's. Noise adds or drops numbers or
+    garbles a digit (7627 -> 07627, 8853 -> 853); the test decoys copy a business and shift its
+    house number (2313 -> 2314, 3471 -> 3484), 4-8x more often than train has them.
+    num_rel: 0 a side has no numbers, 1 same set, 2 candidate adds numbers, 3 candidate drops
+    numbers, 4 both add and drop but the first number agrees, 5 same but the first number differs."""
+    n1, n2 = la.list.len().to_numpy(), lb.list.len().to_numpy()
+    only1 = la.list.set_difference(lb).list.len().to_numpy()
+    only2 = lb.list.set_difference(la).list.len().to_numpy()
+    rel = np.select([(n1 == 0) | (n2 == 0), (only1 == 0) & (only2 == 0), only1 == 0, only2 == 0, fa == fb],
+                    [0, 1, 2, 3, 4], default=5).astype(np.int8)
+    d = pl.DataFrame({"a": fa, "b": fb}, schema={"a": pl.String, "b": pl.String})
+    a = d["a"].cast(pl.Int64, strict=False).cast(pl.Float64).to_numpy()   # '' or 19+ digits -> NaN
+    b = d["b"].cast(pl.Int64, strict=False).cast(pl.Float64).to_numpy()
+    diff = np.abs(a - b)
+    empty = (fa == "") | (fb == "")
+    lev = _cp(list(fa), list(fb), Levenshtein.distance)
+    lev[empty] = np.nan
+    affix = d.select(pl.col("a").str.starts_with(pl.col("b")) | pl.col("a").str.ends_with(pl.col("b"))
+                     | pl.col("b").str.starts_with(pl.col("a")) | pl.col("b").str.ends_with(pl.col("a"))
+                     ).to_series().to_numpy()
+    return {"num_rel": rel,
+            "first_sdiff": (b - a).astype(np.float32),     # decoys shift the number up: 2313 -> 2314
+            "first_absdiff": diff.astype(np.float32),
+            "first_reldiff": (diff / np.maximum(np.fmax(a, b), 1.0)).astype(np.float32),
+            "first_lev": lev.astype(np.float32),
+            "first_affix": np.where(empty, -1, affix.astype(np.int8)).astype(np.int8)}
+
+
+def name_relation(na, nb):
+    """Core-name words the candidate adds / drops (decoys: 'Sam Trading' -> 'Sam Trading Exports',
+    'SRI Services' -> 'SRI Spices')."""
+    tok = lambda s: s.str.split(" ").list.eval(pl.element().filter(pl.element() != "")).list.unique()
+    ta, tb = tok(na), tok(nb)
+    return {"nm_add": tb.list.set_difference(ta).list.len().to_numpy().astype(np.int16),
+            "nm_drop": ta.list.set_difference(tb).list.len().to_numpy().astype(np.int16)}
+
+
 def pair_frame(split, country, cand):
     """Row-wise pair features, yielded one slice of `cand` at a time (in cand order).
     Every feature here depends on its own row only, so the slice size never changes a value."""
@@ -92,6 +130,12 @@ def pair_frame(split, country, cand):
         f["num_jacc"] = (inter / union).cast(pl.Float32).to_numpy()   # NaN when both empty
         fa, fb = A["addr_first"].to_numpy(), B["addr_first"].to_numpy()
         f["first_eq"] = np.where((fa == "") | (fb == ""), -1, (fa == fb).astype(np.int8)).astype(np.int8)
+        f.update(number_relation(la, lb, fa, fb))
+        f.update(name_relation(A["name_core"], B["name_core"]))
+        # candidate's first number as a key for context_features (0 = none); not a model feature
+        f["cf"] = np.where(fb == "", 0, B["addr_first"].hash().to_numpy()).astype(np.uint64)
+        # candidate's core name as a key for the group stage (stack.py); not a model feature
+        f["cn"] = B["name_core"].hash().to_numpy().astype(np.uint64)
         la_, lb_ = A["legal"].to_numpy(), B["legal"].to_numpy()
         f["legal_eq"] = np.where((la_ == "") | (lb_ == ""), -1, (la_ == lb_).astype(np.int8)).astype(np.int8)
         f["cand_domain"] = B["is_domain"].to_numpy().astype(np.int8)
@@ -119,9 +163,14 @@ SIMPLE = (pl.col("nm_tset").fill_null(0) + pl.col("ad_tset").fill_null(0)
 
 def context_features(df):
     """How a pair compares with the other candidates of the same S1 and the same record.
-    df needs only qi (one per S1), pi (one per pool record), src and simple; within a country
-    qi/pi identify s1_id/cand_id one-to-one, so grouping on them is the same grouping."""
+    df needs only qi (one per S1), pi (one per pool record), src, simple, cf and first_eq; within
+    a country qi/pi identify s1_id/cand_id one-to-one, so grouping on them is the same grouping.
+    same_first_cnt / agree_first_cnt: a decoy's shifted house number is shared by few of the S1's
+    other candidates, while the true copies mostly agree with the S1's own number."""
     return df.select(
+        pl.when(pl.col("cf") == 0).then(None).otherwise(pl.len().over(["qi", "cf"]))
+        .cast(pl.Int16).alias("same_first_cnt"),
+        (pl.col("first_eq") == 1).cast(pl.Int16).sum().over("qi").cast(pl.Int16).alias("agree_first_cnt"),
         pl.col("simple").rank("ordinal", descending=True).over(["qi", "src"]).cast(pl.Int16).alias("rk_simple"),
         (pl.col("simple").max().over(["qi", "src"]) - pl.col("simple")).alias("gap_simple"),
         pl.col("simple").rank("ordinal", descending=True).over("pi").cast(pl.Int16).alias("rrk_simple"),
@@ -143,7 +192,7 @@ def build(split, country):
     tmp.mkdir(parents=True)
     parts, narrow = [], []
     for i, part in enumerate(pair_frame(split, country, cand)):
-        narrow.append(part.select("qi", "pi", "src", "simple"))
+        narrow.append(part.select("qi", "pi", "src", "simple", "cf", "first_eq"))
         parts.append(tmp / f"{i:05d}.parquet")
         part.write_parquet(parts[-1])
     del cand
@@ -171,5 +220,5 @@ def build(split, country):
 
 
 def feature_names(df):
-    skip = set(ID_COLS) | {"qi", "pi", "simple"}
+    skip = set(ID_COLS) | {"qi", "pi", "simple", "cf", "cn"}
     return [c for c in df.columns if c not in skip]

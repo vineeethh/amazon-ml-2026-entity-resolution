@@ -5,6 +5,7 @@ from pathlib import Path
 DATA = Path(os.environ.get("ER_DATA", "dataset"))    # folder that contains train/ and test/
 WORK = Path(os.environ.get("ER_WORK", "work"))       # every intermediate file lives here
 OUT = Path(os.environ.get("ER_OUT", "output"))       # final TSVs
+MODEL_DIR = WORK / os.environ.get("ER_MODEL_DIR", "model")   # model + decision rule (model2 = decoy-aware retrain)
 SEED = 42
 N_JOBS = int(os.environ.get("ER_JOBS", os.cpu_count() or 2))
 
@@ -32,7 +33,7 @@ EMB_MODEL = os.environ.get("ER_EMB_MODEL", "intfloat/multilingual-e5-small")
 EMB_BATCH = int(os.environ.get("ER_EMB_BATCH", 512))
 EMB_DEVICE = os.environ.get("ER_EMB_DEVICE", "auto")          # auto = cuda > mps (Apple GPU) > cpu
 EMB_SCORE_GB = float(os.environ.get("ER_EMB_SCORE_GB", 1.5))  # size of one query x pool score block
-EMB_TOPK_FWD = 4             # extra candidates per S1 per source from embeddings
+EMB_TOPK_FWD = int(os.environ.get("ER_EMB_TOPK_FWD", 4))   # extra candidates per S1 per source from embeddings
 EMB_TOPK_REV = 2
 
 # ---- model ---------------------------------------------------------------------------------

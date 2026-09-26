@@ -95,8 +95,8 @@ def tune(pred_df, gold, s1_ids, verbose=True):
 
 
 def save_cfg(cfg):
-    (C.WORK / "model" / "decision.json").write_text(json.dumps(cfg))
+    (C.MODEL_DIR / "decision.json").write_text(json.dumps(cfg))
 
 
 def load_cfg():
-    return json.loads((C.WORK / "model" / "decision.json").read_text())
+    return json.loads((C.MODEL_DIR / "decision.json").read_text())

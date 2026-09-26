@@ -11,3 +11,12 @@ __pycache__/
 *.orig
 .ipynb_checkpoints/
 .DS_Store
+
+# local transfer bundles, Kaggle results, tools and outputs (large or machine-specific)
+_transfer/
+_tools/
+final_output/
+er_results/
+submission/
+er/output_*/
+*.tsv.gz
