@@ -22,8 +22,31 @@ run() {   # run <log> <command...>: keeps the log free of progress bars, records
     return "$rc"
 }
 
+emb_done() {   # 0 if country $1 finished step 10: both encodings complete and a fully written,
+               # newer shortlist (so a run stopped midway resumes without redoing that country)
+    python - "$1" <<'EOF'
+import os, sys
+import numpy as np, polars as pl, pyarrow.parquet as pq
+c = sys.argv[1]
+try:
+    npys = [f"work/emb/test_{r}_{c}.npy" for r in ("s1", "pool")]
+    for r, f in zip(("s1", "pool"), npys):
+        rows = pl.scan_parquet(f"work/norm/test_{r}_{c}.parquet").select(pl.len()).collect().item()
+        assert np.load(f, mmap_mode="r").shape[0] == rows
+    cand = f"work/cand/emb_test_{c}.parquet"
+    assert pq.ParquetFile(cand).metadata.num_rows > 0          # unreadable footer = cut short
+    assert os.path.getmtime(cand) > max(os.path.getmtime(f) for f in npys)
+except Exception:
+    sys.exit(1)
+EOF
+}
+
 # step 10: embeddings + embedding shortlist, one country at a time
 for c in france us india; do
+    if emb_done "$c"; then
+        echo "=== $(date '+%F %T') step 10 $c: already complete, skipped" | tee -a logs/10_embed_test.log
+        continue
+    fi
     run logs/10_embed_test.log python -m src.run embed --split test --country "$c" || exit 1
 done
 python - <<'EOF' || exit 1
