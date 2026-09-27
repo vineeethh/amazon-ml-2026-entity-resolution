@@ -30,7 +30,7 @@ run() {   # run <log name> <command...>: logs to logs/ and $OUT/logs; returns th
 
 EMB_IN=""
 if [ "$SMOKE" = 0 ]; then
-    IN=${ER_IN:?}; EMB_IN=${ER_EMB_IN:?}; SRC_TGZ=${ER_SRC_TGZ:?}
+    IN=${ER_IN:?}; EMB_IN=${ER_EMB_IN:-}; SRC_TGZ=${ER_SRC_TGZ:?}
     BASE=/kaggle/tmp/er_r3
     mkdir -p "$BASE"
     # ---- machine
@@ -38,7 +38,7 @@ if [ "$SMOKE" = 0 ]; then
     drv=$(nvidia-smi | grep -o "CUDA Version: [0-9]*\.[0-9]*" | grep -o "[0-9]*\.[0-9]*$")
     say "driver CUDA $drv, RAM $(free -g | awk '/Mem:/ {print $2}') GB, disk $(df -BG --output=avail "$BASE" | tail -1 | tr -dc 0-9) GB, $(nproc) vCPU"
     curl -sf -m 30 -o /dev/null https://pypi.org/simple/pip/ || die "no internet"
-    [ -f "$EMB_IN/MANIFEST.sha256" ] || die "er-embed-job output not found at $EMB_IN"
+    if [ -n "$EMB_IN" ]; then [ -f "$EMB_IN/MANIFEST.sha256" ] || die "er-embed-job output not found at $EMB_IN"; fi
     # ---- code: repo copy + round-3 src; data stays in /kaggle/input
     REPO=$BASE/repo
     rm -rf "$REPO" && mkdir -p "$REPO" && cp -r "$IN/er" "$IN/utils" "$REPO/" || die "copy failed"
@@ -81,33 +81,50 @@ run 01_prepare python -m src.run prepare || die "prepare failed"
 if [ "$SMOKE" = 0 ]; then
     grep -q "sample: S1=330,664 (lockbox=49,424) pool=1,545,689" logs/01_prepare.log || die "train sample differs"
 fi
+mark decoys "$(grep -h -o 'decoys: [0-9,]* synthetic records[^;]*' logs/01_prepare.log || echo 'none (ER_DECOY_RATE=0)')"
 run 03_norm_train python -m src.run normalize --split train || die "normalize train failed"
 run 03_norm_test python -m src.run normalize --split test || die "normalize test failed"
 
-# ---- embeddings: reuse the encodings, redo the shortlist search with the longer list (GPU)
+# ---- embeddings. The synthetic decoys change the train pool, so train is always encoded here; test
+# encodings are reused from er-embed-job when it is attached, else encoded too. Two GPUs: two jobs at once.
 if [ -n "$EMB_IN" ]; then
-    ln -sf "$EMB_IN"/emb/*.npy work/emb/ || die "linking embeddings failed"
-    python - <<'EOF' || die "embeddings do not line up with the normalized records"
+    ln -sf "$EMB_IN"/emb/test_*.npy work/emb/ || die "linking test embeddings failed"
+    python - <<'EOF' || die "test embeddings do not line up with the normalized records"
 import sys, numpy as np, polars as pl
 bad = 0
-for split, cs in [("train", ["india", "us"]), ("test", ["france", "us", "india"])]:
-    for c in cs:
-        for r in ["s1", "pool"]:
-            n = np.load(f"work/emb/{split}_{r}_{c}.npy", mmap_mode="r").shape[0]
-            m = pl.scan_parquet(f"work/norm/{split}_{r}_{c}.parquet").select(pl.len()).collect().item()
-            bad += n != m
-print("  embeddings line up" if not bad else "  MISMATCH")
+for c in ["france", "us", "india"]:
+    for r in ["s1", "pool"]:
+        n = np.load(f"work/emb/test_{r}_{c}.npy", mmap_mode="r").shape[0]
+        m = pl.scan_parquet(f"work/norm/test_{r}_{c}.parquet").select(pl.len()).collect().item()
+        bad += n != m
+print("  test embeddings line up" if not bad else "  MISMATCH")
 sys.exit(1 if bad else 0)
 EOF
 fi
-if run 05_embed python -m src.run embed; then
-    mark embeddings "OK (shortlist $ER_EMB_TOPK_FWD per source)"
-elif [ -n "$EMB_IN" ]; then
-    cp "$EMB_IN"/cand/emb_*.parquet work/cand/ || die "no embedding shortlist"
-    mark embeddings "search failed - using er-embed-job's shortlist (4 per source)"
+NGPU=$(python -c "import torch; print(torch.cuda.device_count())" 2>/dev/null || echo 0)
+if [ "$NGPU" -ge 2 ]; then
+    python -c "from sentence_transformers import SentenceTransformer as S; from src import config as C; S(C.EMB_MODEL)" \
+        > logs/05_embed_download.log 2>&1 || die "embedding model download failed"
+    emb() { CUDA_VISIBLE_DEVICES=$1 python -m src.run embed --split "$2" ${3:+--country "$3"}; }
+    say "start 05_embed on 2 GPUs (gpu0: test india + france, gpu1: test us + train)"
+    ( emb 0 test india && emb 0 test france ) > logs/05_embed_gpu0.log 2>&1 &
+    P0=$!
+    ( emb 1 test us && emb 1 train ) > logs/05_embed_gpu1.log 2>&1 &
+    P1=$!
+    wait $P0; R0=$?; wait $P1; R1=$?
+    cp logs/05_embed_gpu*.log "$OUT/logs/" 2>/dev/null
+    grep -h -E "encoded|emb candidates|disagrees|Error" logs/05_embed_gpu0.log logs/05_embed_gpu1.log
+    [ "$R0" = 0 ] && [ "$R1" = 0 ] || die "embed failed (gpu0 exit $R0, gpu1 exit $R1)"
 else
-    die "embed failed"
+    run 05_embed python -m src.run embed || die "embed failed"
 fi
+python -c "
+import sys
+from src import io_utils as io
+miss = [f'{s} {c}' for s in ('train', 'test') for c in io.countries(s) if not io.cand_path('emb', s, c).exists()]
+print('  embedding shortlists missing:', miss) if miss else None
+sys.exit(1 if miss else 0)" || die "embedding shortlist incomplete"
+mark embeddings "OK (shortlist $ER_EMB_TOPK_FWD per source, ${NGPU} GPU)"
 
 # ---- blocking + features (CPU)
 run 04_block_train python -m src.run block --split train || die "block train failed"
@@ -146,6 +163,9 @@ for v in s1 s2 s2fr; do
     fi
 done
 [ -f work/stack/candidate_pairs.tsv ] && gzip -c work/stack/candidate_pairs.tsv > "$OUT/candidate_pairs.tsv.gz"
+for f in work/stack/p2_test.parquet work/stack/p2_lock.parquet work/stack/p2_dev.parquet work/stack/rule_s2.json; do
+    [ -f "$f" ] && cp "$f" "$OUT/"
+done
 cp work/stack/report.txt "$OUT/report.txt" 2>/dev/null
 OUTS=$OUTS python - <<'EOF' 2>&1 | tee "$OUT/compare.txt"
 import os, polars as pl
