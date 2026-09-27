@@ -28,7 +28,7 @@ from . import config as C
 from . import decide
 from . import io_utils as io
 from . import shift
-from .features import feature_names
+from .features import DECOY_K, feature_names
 from .model import MONOTONE_UP, load_train
 
 STACK = C.WORK / "stack"
@@ -36,12 +36,13 @@ REPORT = STACK / "report.txt"
 BACKEND = {"name": None}      # "xgb" (GPU) or "lgb" (CPU fallback), decided at the first fit
 XGB_DEVICE = os.environ.get("ER_XGB_DEVICE", "cuda")
 
-S2_BASE = ["emb_cos", "num_rel", "first_sdiff", "first_absdiff", "first_reldiff", "first_lev", "first_affix",
+S2_BASE = ["emb_cos", "num_rel", "first_kset", "first_sdiff", "first_absdiff", "first_reldiff", "first_lev", "first_affix",
            "nm_add", "nm_drop", "same_first_cnt", "agree_first_cnt", "nm_tset", "nm_ratio", "ad_tset", "num_jacc",
            "num_tset", "ns_jw", "key_tset", "n_cand_s1", "n_s1_cand", "src_s3", "cand_domain", "cand_native",
            "cand_dba", "s1_addr_empty", "cand_addr_empty", "name_freq", "blk_score", "blk_rrank",
            "nm_add_lf", "nm_drop_lf", "nm_swap_sim"]
-KEYS = ["s1_id", "cand_id", "src", "cf", "cn"]
+KEYS = ["s1_id", "cand_id", "src", "cf", "cn", "cfn"]
+SIB = ["g_up_of_strong", "g_down_of_strong", "g_strong_same_name_num"]
 RULES = ([{"method": "thr", "t1": a, "t2": b} for a in (0.3, 0.4, 0.5, 0.6, 0.7) for b in (0.4, 0.5, 0.6, 0.7, 0.8)]
          + [{"method": "bestk", "floor": f} for f in (0.05, 0.1, 0.2)])
 TAUS = [None, 0.5, 0.6, 0.7, 0.8, 0.9]
@@ -269,6 +270,24 @@ def stage1():
 
 
 # ---------------------------------------------------------------- stage 2
+def sibling_features(df):
+    """One round of message passing between the candidates of an S1 (the graph step that gave the Foursquare
+    matching winners +0.039). A decoy is a near-copy of a business with its house number shifted UP by a k in
+    DECOY_K, so a candidate with the same core name as a strong sibling (p1 >= 0.5) at a number k lower is the
+    decoy, and that sibling the original. Unlike first_sdiff it works when the S1's own number is missing or
+    garbled. Only candidates with p1 >= 0.02 are compared (the rest are never matched); same rule on train and test."""
+    strong = df.filter(pl.col("p1") >= 0.5).select("s1_id", "cn", pl.col("cfn").alias("sfn"), pl.col("cand_id").alias("sid"))
+    j = (df.filter(pl.col("p1") >= 0.02).select("s1_id", "cand_id", "cn", "cfn")
+         .join(strong, on=["s1_id", "cn"]).filter(pl.col("sid") != pl.col("cand_id")))
+    d = pl.col("cfn") - pl.col("sfn")
+    ks = [float(k) for k in DECOY_K]
+    agg = j.group_by("s1_id", "cand_id").agg(d.is_in(ks).any().cast(pl.Int8).alias(SIB[0]),
+                                             (-d).is_in(ks).any().cast(pl.Int8).alias(SIB[1]),
+                                             (d == 0).sum().cast(pl.Int16).alias(SIB[2]))
+    return df.join(agg, on=["s1_id", "cand_id"], how="left", maintain_order="left").with_columns(
+        [pl.col(c).fill_null(0) for c in SIB])
+
+
 def group_features(df, has_ce):
     strong = (pl.col("p1") >= 0.5).cast(pl.Int32)
     ex = [pl.col("p1").max().over("s1_id").alias("g_p1_max"),
@@ -291,12 +310,12 @@ def group_features(df, has_ce):
             (pl.col("g_strong_same_name") / others).alias("g_frac_same_name")]
     if has_ce:
         post.append((pl.col("g_ce_max") - pl.col("ce")).alias("g_ce_gap"))
-    return df.with_columns(post)
+    return sibling_features(df.with_columns(post))
 
 
 def s2_feats(has_ce):
     g = ["g_p1_max", "g_p1_sum", "g_p1_rank", "g_p1_rank_src", "g_n_strong", "g_p1_max_cand", "g_strong_same_first",
-         "g_strong_same_name", "g_p1_gap", "g_p1_gap_cand", "g_frac_same_first", "g_frac_same_name"]
+         "g_strong_same_name", "g_p1_gap", "g_p1_gap_cand", "g_frac_same_first", "g_frac_same_name"] + SIB
     if has_ce:
         g += ["ce", "g_ce_max", "g_ce_rank", "g_ce_gap"]
     return ["p1"] + S2_BASE + g

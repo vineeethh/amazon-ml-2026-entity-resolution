@@ -24,7 +24,7 @@ from . import io_utils as io
 FEATS = ["nm_ratio", "nm_tset", "nm_tsort", "nm_partial", "nn_tset", "ns_jw", "ns_partial", "key_tset",
          "dba_tset", "ad_tset", "ad_tsort", "an_ratio", "num_tset", "num_jacc", "first_eq", "legal_eq",
          "cand_domain", "cand_native", "cand_dba", "s1_addr_empty", "cand_addr_empty", "ntok_s1",
-         "ntok_cand", "emb_cos", "src_s3", "num_rel", "first_sdiff", "first_absdiff", "first_reldiff", "first_lev",
+         "ntok_cand", "emb_cos", "src_s3", "num_rel", "first_kset", "first_sdiff", "first_absdiff", "first_reldiff", "first_lev",
          "first_affix", "nm_add", "nm_drop"]
 D_MIN, D_MAX = 1.0, 30.0
 N_SAMPLE = 4_000_000          # pairs per side for the classifier

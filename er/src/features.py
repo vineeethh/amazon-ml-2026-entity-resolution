@@ -13,6 +13,10 @@ from . import config as C
 from . import embed
 from . import io_utils as io
 
+# House-number shifts of the data's decoys, measured on train (non-matches) and test alike: pool records with the
+# S1's name and street and number + k have k in this set ~16-20k times each, any other k ~100-300 times.
+# In train, same name + street with number +1..25 are 94% non-matches; with -25..-1, 99% matches (noise).
+DECOY_K = [1, 2, 3, 4, 5, 7, 9, 11, 13, 21]
 VIEWS = ["name_norm", "name_core", "name_ns", "name_dba", "name_key", "legal", "is_domain",
          "is_native", "is_dba", "addr_norm", "addr_core", "addr_nums", "addr_first", "addr_empty"]
 ID_COLS = ["s1_id", "cand_id", "src", "country", "fold", "label"]
@@ -92,7 +96,9 @@ def number_relation(la, lb, fa, fb):
     affix = d.select(pl.col("a").str.starts_with(pl.col("b")) | pl.col("a").str.ends_with(pl.col("b"))
                      | pl.col("b").str.starts_with(pl.col("a")) | pl.col("b").str.ends_with(pl.col("a"))
                      ).to_series().to_numpy()
+    kset = np.isin(b - a, DECOY_K)                         # NaN (no number) is never in the set
     return {"num_rel": rel,
+            "first_kset": np.where(empty, -1, kset.astype(np.int8)).astype(np.int8),
             "first_sdiff": (b - a).astype(np.float32),     # decoys shift the number up: 2313 -> 2314
             "first_absdiff": diff.astype(np.float32),
             "first_reldiff": (diff / np.maximum(np.fmax(a, b), 1.0)).astype(np.float32),
@@ -150,6 +156,8 @@ def pair_frame(split, country, cand):
         f["cf"] = np.where(fb == "", 0, B["addr_first"].hash().to_numpy()).astype(np.uint64)
         # candidate's core name as a key for the group stage (stack.py); not a model feature
         f["cn"] = B["name_core"].hash().to_numpy().astype(np.uint64)
+        # candidate's first number as a value (NaN = none) for the sibling features in stack.py; not a model feature
+        f["cfn"] = B["addr_first"].cast(pl.Int64, strict=False).cast(pl.Float64).to_numpy()
         la_, lb_ = A["legal"].to_numpy(), B["legal"].to_numpy()
         f["legal_eq"] = np.where((la_ == "") | (lb_ == ""), -1, (la_ == lb_).astype(np.int8)).astype(np.int8)
         f["cand_domain"] = B["is_domain"].to_numpy().astype(np.int8)
@@ -234,5 +242,5 @@ def build(split, country):
 
 
 def feature_names(df):
-    skip = set(ID_COLS) | {"qi", "pi", "simple", "cf", "cn"}
+    skip = set(ID_COLS) | {"qi", "pi", "simple", "cf", "cn", "cfn"}
     return [c for c in df.columns if c not in skip]
