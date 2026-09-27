@@ -43,7 +43,9 @@ S2_BASE = ["emb_cos", "num_rel", "first_kset", "first_sdiff", "first_absdiff", "
            "nm_add_lf", "nm_drop_lf", "nm_swap_sim"]
 KEYS = ["s1_id", "cand_id", "src", "cf", "cn", "cfn"]
 SIB = ["g_up_of_strong", "g_down_of_strong", "g_strong_same_name_num"]
-RULES = ([{"method": "thr", "t1": a, "t2": b} for a in (0.3, 0.4, 0.5, 0.6, 0.7) for b in (0.4, 0.5, 0.6, 0.7, 0.8)]
+# the last run picked t1=0.3 (the grid minimum) in both stages, so the grid reaches further both ways
+RULES = ([{"method": "thr", "t1": a, "t2": b} for a in (0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
+          for b in (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)]
          + [{"method": "bestk", "floor": f} for f in (0.05, 0.1, 0.2)])
 TAUS = [None, 0.5, 0.6, 0.7, 0.8, 0.9]
 
@@ -173,8 +175,15 @@ def tune(df, s1_ids, gold_n, p_empty=None, taus=(None,)):
                 p_empty.filter(pl.col("p_empty") >= tau).select("s1_id"), on="s1_id", how="anti")
             res.append((*f05(sel, s1_ids, gold_n), cfg, tau))
     res.sort(key=lambda r: (-r[0], -r[1]))
-    for w_, u_, cfg, tau in res[:5]:
+    seen = set()
+    for w_, u_, cfg, tau in res:          # best tau per rule: 8 distinct rules, not tau variants of one
+        key = json.dumps(cfg, sort_keys=True)
+        if key in seen:
+            continue
+        seen.add(key)
         say(f"    test-like {w_:.5f}  plain {u_:.5f}  {cfg}  no-match tau={tau}")
+        if len(seen) == 8:
+            break
     return res[0][2], res[0][3]
 
 
@@ -392,14 +401,18 @@ def stage2(selftrain=True):
         ids = s1_lock.filter(pl.col("country_key") == c)["s1_id"].to_list()
         say("    %s: test-like %.5f  plain %.5f" % ((c,) + f05(sel.filter(pl.col("s1_id").is_in(ids)), ids, gold_n)))
     json.dump({"rule": cfg, "tau": tau, "features": feats}, open(STACK / "rule_s2.json", "w"))
+    # stage-2 probabilities kept for a later ensemble (with the rerank model): lockbox + dev out-of-fold
+    lk.select("s1_id", "cand_id", "country", "fold", "label", "w", "p").write_parquet(STACK / "p2_lock.parquet")
+    dev.select("s1_id", "cand_id", "country", "fold", "label", "w", "p").write_parquet(STACK / "p2_dev.parquet")
     del tr, X
     # test
     p1_te = pl.read_parquet(STACK / "p1_test.parquet")
     ce_te = pl.read_parquet(STACK / "ce_test.parquet").drop("country") if has_ce else None
-    outs, fr = [], None
+    outs, fr, kept = [], None, []
     for c in io.countries("test"):
         f = s2_frame("test", c, p1_te.filter(pl.col("country") == c).drop("country"), ce_te)
         f = f.with_columns(pl.Series("p", predict_sliced(final, iso, f, feats)))
+        kept.append(f.filter(pl.col("p") >= 0.01).select("s1_id", "cand_id", "country", "p"))
         a = s1_summary(f, "p")
         pe = a.select("s1_id").with_columns(pl.Series("p_empty", fin_a.predict(a.select(A_FEATS).to_numpy().astype(np.float32))))
         m = select(f.select("s1_id", "cand_id", "p"), cfg, pe, tau)
@@ -408,6 +421,8 @@ def stage2(selftrain=True):
         if c == "france" and selftrain:
             fr = f
         del f
+    pl.concat(kept).write_parquet(STACK / "p2_test.parquet")
+    del kept
     write_variant("s2", pl.concat(outs))
     if fr is not None:
         _selftrain_france(fr, dev, feats, final, iso, fin_a, cfg, tau, outs)
