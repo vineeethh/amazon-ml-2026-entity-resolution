@@ -39,7 +39,8 @@ XGB_DEVICE = os.environ.get("ER_XGB_DEVICE", "cuda")
 S2_BASE = ["emb_cos", "num_rel", "first_sdiff", "first_absdiff", "first_reldiff", "first_lev", "first_affix",
            "nm_add", "nm_drop", "same_first_cnt", "agree_first_cnt", "nm_tset", "nm_ratio", "ad_tset", "num_jacc",
            "num_tset", "ns_jw", "key_tset", "n_cand_s1", "n_s1_cand", "src_s3", "cand_domain", "cand_native",
-           "cand_dba", "s1_addr_empty", "cand_addr_empty", "name_freq", "blk_score", "blk_rrank"]
+           "cand_dba", "s1_addr_empty", "cand_addr_empty", "name_freq", "blk_score", "blk_rrank",
+           "nm_add_lf", "nm_drop_lf", "nm_swap_sim"]
 KEYS = ["s1_id", "cand_id", "src", "cf", "cn"]
 RULES = ([{"method": "thr", "t1": a, "t2": b} for a in (0.3, 0.4, 0.5, 0.6, 0.7) for b in (0.4, 0.5, 0.6, 0.7, 0.8)]
          + [{"method": "bestk", "floor": f} for f in (0.05, 0.1, 0.2)])

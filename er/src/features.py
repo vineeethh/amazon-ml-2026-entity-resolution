@@ -100,13 +100,25 @@ def number_relation(la, lb, fa, fb):
             "first_affix": np.where(empty, -1, affix.astype(np.int8)).astype(np.int8)}
 
 
-def name_relation(na, nb):
+def _max_lf(words, lf):
+    """Per row, the highest word frequency (lf table) among the row's words; NaN for an empty list."""
+    x = pl.DataFrame({"t": words}).with_row_index("r").explode("t").join(lf, on="t", how="left")
+    x = x.with_columns(pl.when(pl.col("t").is_not_null()).then(pl.col("lf").fill_null(0.0)))
+    return x.group_by("r").agg(pl.col("lf").max()).sort("r")["lf"].fill_null(np.nan).to_numpy().astype(np.float32)
+
+
+def name_relation(na, nb, lf):
     """Core-name words the candidate adds / drops (decoys: 'Sam Trading' -> 'Sam Trading Exports',
-    'SRI Services' -> 'SRI Spices')."""
+    'SRI Services' -> 'SRI Spices'), how common those words are among S1 names (a decoy brings in a real,
+    common word; a typo a rare one), and how alike an added and a dropped word are (typo: alike)."""
     tok = lambda s: s.str.split(" ").list.eval(pl.element().filter(pl.element() != "")).list.unique()
     ta, tb = tok(na), tok(nb)
-    return {"nm_add": tb.list.set_difference(ta).list.len().to_numpy().astype(np.int16),
-            "nm_drop": ta.list.set_difference(tb).list.len().to_numpy().astype(np.int16)}
+    add, drop = tb.list.set_difference(ta), ta.list.set_difference(tb)
+    na_, nd_ = add.list.len().to_numpy(), drop.list.len().to_numpy()
+    sim = _cp(add.list.first().fill_null("").to_list(), drop.list.first().fill_null("").to_list(), fuzz.ratio)
+    sim[(na_ == 0) | (nd_ == 0)] = np.nan
+    return {"nm_add": na_.astype(np.int16), "nm_drop": nd_.astype(np.int16),
+            "nm_add_lf": _max_lf(add, lf), "nm_drop_lf": _max_lf(drop, lf), "nm_swap_sim": sim}
 
 
 def pair_frame(split, country, cand):
@@ -117,6 +129,8 @@ def pair_frame(split, country, cand):
     freq = pl.read_parquet(C.WORK / "norm" / f"{split}_name_freq.parquet").filter(
         pl.col("country_key") == country).drop("country_key")
     s1 = s1.join(freq, on="name_core", how="left", maintain_order="left")
+    lf = pl.read_parquet(C.WORK / "norm" / f"{split}_tok_freq.parquet").filter(
+        pl.col("country_key") == country).select("t", "lf")
     has_emb = io.emb_path(split, "s1", country).exists()
     for ch in cand.iter_slices(n_rows=C.FEAT_CHUNK):
         qi, pi = ch["qi"].to_numpy(), ch["pi"].to_numpy()
@@ -131,7 +145,7 @@ def pair_frame(split, country, cand):
         fa, fb = A["addr_first"].to_numpy(), B["addr_first"].to_numpy()
         f["first_eq"] = np.where((fa == "") | (fb == ""), -1, (fa == fb).astype(np.int8)).astype(np.int8)
         f.update(number_relation(la, lb, fa, fb))
-        f.update(name_relation(A["name_core"], B["name_core"]))
+        f.update(name_relation(A["name_core"], B["name_core"], lf))
         # candidate's first number as a key for context_features (0 = none); not a model feature
         f["cf"] = np.where(fb == "", 0, B["addr_first"].hash().to_numpy()).astype(np.uint64)
         # candidate's core name as a key for the group stage (stack.py); not a model feature

@@ -277,6 +277,13 @@ def normalize_split(split):
     s1 = clean_in_chunks(pl.read_parquet(io.raw_path(split, "s1"), columns=cols))
     (s1.group_by(["country_key", "name_core"]).len("name_freq")
      .write_parquet(C.WORK / "norm" / f"{split}_name_freq.parquet"))
+    # how common each core-name word is among all S1 names of the country (log per million S1): decoys bring in
+    # real common words ('Spices'), typos make rare ones ('Servces'). Per million keeps train and test comparable.
+    (s1.select("country_key", pl.col("name_core").str.split(" ").list.unique().alias("t")).explode("t")
+     .filter(pl.col("t") != "").group_by("country_key", "t").len("df")
+     .join(s1.group_by("country_key").len("n_s1"), on="country_key")
+     .select("country_key", "t", (pl.col("df") / pl.col("n_s1") * 1e6).log1p().cast(pl.Float32).alias("lf"))
+     .write_parquet(C.WORK / "norm" / f"{split}_tok_freq.parquet"))
     s1 = s1.with_columns(pl.lit("s1").alias("src"))
     if split == "train":
         folds = sample.filter(pl.col("role") == "s1").select("entity_id", "fold")
