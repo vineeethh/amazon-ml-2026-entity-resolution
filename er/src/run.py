@@ -29,7 +29,7 @@ import time
 import polars as pl
 import pyarrow.parquet as pq
 
-from . import block, ce, decide, embed, features, mine, model, normalize, shift, stack
+from . import block, ce, decide, decoys, embed, features, mine, model, normalize, shift, stack
 from . import config as C
 from . import io_utils as io
 
@@ -145,6 +145,7 @@ def main():
     if s in ("prepare", "all"):
         io.convert_all()
         io.make_sample()
+        decoys.make()
     if s in ("mine", "all"):
         mine.mine()
     if s in ("normalize", "all"):

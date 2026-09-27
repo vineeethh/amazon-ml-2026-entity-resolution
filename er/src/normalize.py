@@ -290,6 +290,9 @@ def normalize_split(split):
         if split == "train":
             ids = sample.filter(pl.col("role") == "pool").select("entity_id")
             df = df.join(ids, on="entity_id", how="semi")
+            if io.decoy_path().exists():
+                dec = pl.read_parquet(io.decoy_path()).filter(pl.col("src") == src).select(cols)
+                df = pl.concat([df, dec], how="vertical_relaxed")
         out = (clean_in_chunks(df).with_columns(pl.lit(src).alias("src"),
                pl.lit(-2 if split == "train" else -9, dtype=pl.Int8).alias("fold")))
         _write_by_country(out, split, "pool", append=(src == "s3"))

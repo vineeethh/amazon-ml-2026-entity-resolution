@@ -23,6 +23,10 @@ def gt_pairs_path():
     return C.WORK / "raw" / "train_gt_pairs.parquet"
 
 
+def decoy_path():
+    return C.WORK / "raw" / "train_decoys.parquet"
+
+
 def norm_path(split, role, country):
     """role: 's1' (queries) or 'pool' (S2+S3)."""
     return C.WORK / "norm" / f"{split}_{role}_{country}.parquet"

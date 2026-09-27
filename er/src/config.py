@@ -16,6 +16,10 @@ N_JOBS = int(os.environ.get("ER_JOBS", os.cpu_count() or 2))
 TRAIN_FRAC = float(os.environ.get("ER_TRAIN_FRAC", 0.15))
 N_FOLDS = 5
 LOCKBOX_FRAC = 0.15          # share of sampled S1 held out for honest go/no-go checks
+# synthetic decoys per sampled S1 added to the train pool (see decoys.py). Off: measured on the real data, train
+# already holds ~160k house-number decoys (about half the test rate), and a one-word name change at the S1's
+# address is 96-99.6% a TRUE match in train, so synthetic name decoys would teach the opposite of the data.
+DECOY_RATE = float(os.environ.get("ER_DECOY_RATE", 0.0))
 
 # ---- normalization / mining --------------------------------------------------------------
 MIN_SWAP = int(os.environ.get("ER_MIN_SWAP", 60))   # min count for a mined token mapping (30 merged creative/frontier->center)
