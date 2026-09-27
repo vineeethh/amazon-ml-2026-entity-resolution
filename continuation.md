@@ -1,6 +1,6 @@
 # Continuation: finish the run (steps 10-13), submit, improve
 
-## Round 3 v3 (2026-09-27, branch `round3-v3`): current best
+## Round 3 v3 (2026-09-27, branch `round3-v3`): current best, leaderboard 0.957 (round 3: 0.955)
 
 Based on commit `2159aef` of `round3-and-rerank` (before the round-4 commits). Reports of the runs below:
 [er/artifacts/round3_v3/](er/artifacts/round3_v3/).
