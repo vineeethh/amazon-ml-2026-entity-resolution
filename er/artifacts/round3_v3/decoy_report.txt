@@ -1,0 +1,121 @@
+[ana 01:48:01] data /kaggle/input/datasets/manideep3183/er-test-bundle/amazon_ml_challenge-main/dataset | maps /kaggle/input/datasets/manideep3183/er-test-bundle/amazon_ml_challenge-main/er/artifacts/maps.json
+train s1: 2,206,821 rows in 32s
+train s2: 5,034,616 rows in 92s
+train s3: 5,285,603 rows in 95s
+test s1: 1,732,544 rows in 27s
+test s2: 4,887,273 rows in 94s
+test s3: 5,082,316 rows in 106s
+/kaggle/tmp/er_ana/code/scripts/analysis_norm.py:31: DeprecationWarning: In Polars 2.0, the default behavior for `empty_as_null` will change to `False`. To keep the current behavior, explicitly set `empty_as_null=True`.
+  .explode("cand_id").with_columns(pl.col("cand_id").str.strip_chars())
+done
+S1 per country: {'train': {'india': 883188, 'us': 1323633}, 'test': {'us': 663106, 'india': 809986, 'france': 259452}}
+
+=== A. same name + same address except the first number: k = pool number - S1 number ===
+
+[train] pairs by k-bin (label: 1 true match, 0 non-match, -1 unknown/test)
+shape: (10, 4)
+┌─────────┬───────┬────────┬─────────────┐
+│ kbin    ┆ label ┆ len    ┆ per_1000_S1 │
+│ ---     ┆ ---   ┆ ---    ┆ ---         │
+│ str     ┆ i32   ┆ u32    ┆ f64         │
+╞═════════╪═══════╪════════╪═════════════╡
+│ +1..25  ┆ 0     ┆ 160092 ┆ 72.54       │
+│ +1..25  ┆ 1     ┆ 10004  ┆ 4.53        │
+│ -25..-1 ┆ 0     ┆ 94     ┆ 0.04        │
+│ -25..-1 ┆ 1     ┆ 10158  ┆ 4.6         │
+│ 0       ┆ 0     ┆ 503    ┆ 0.23        │
+│ 0       ┆ 1     ┆ 920596 ┆ 417.16      │
+│ <-25    ┆ 0     ┆ 10731  ┆ 4.86        │
+│ <-25    ┆ 1     ┆ 61671  ┆ 27.95       │
+│ >+25    ┆ 0     ┆ 988    ┆ 0.45        │
+│ >+25    ┆ 1     ┆ 11061  ┆ 5.01        │
+└─────────┴───────┴────────┴─────────────┘
+
+[test] pairs by k-bin (label: 1 true match, 0 non-match, -1 unknown/test)
+shape: (5, 4)
+┌─────────┬───────┬────────┬─────────────┐
+│ kbin    ┆ label ┆ len    ┆ per_1000_S1 │
+│ ---     ┆ ---   ┆ ---    ┆ ---         │
+│ str     ┆ i32   ┆ u32    ┆ f64         │
+╞═════════╪═══════╪════════╪═════════════╡
+│ +1..25  ┆ -1    ┆ 186553 ┆ 107.68      │
+│ -25..-1 ┆ -1    ┆ 6663   ┆ 3.85        │
+│ 0       ┆ -1    ┆ 638350 ┆ 368.45      │
+│ <-25    ┆ -1    ┆ 44891  ┆ 25.91       │
+│ >+25    ┆ -1    ┆ 7550   ┆ 4.36        │
+└─────────┴───────┴────────┴─────────────┘
+
+VETO SAFETY (train): pairs with k in +1..25: 170,096; share that are TRUE matches: 0.0588
+               k in -25..-1: 10,252; share TRUE: 0.9908
+
+test k distribution for k in 1..25 (count):
+{1: 19723, 2: 20325, 3: 18110, 4: 17991, 5: 18293, 6: 271, 7: 18116, 8: 216, 9: 18048, 10: 305, 11: 17841, 12: 193, 13: 18043, 14: 158, 15: 161, 16: 95, 17: 97, 18: 88, 19: 157, 20: 229, 21: 17906, 22: 68, 23: 81, 24: 19, 25: 19}
+train (non-match) k distribution for k in 1..25:
+{1: 15836, 2: 15887, 3: 15828, 4: 15914, 5: 16028, 6: 165, 7: 16124, 8: 119, 9: 15972, 10: 120, 11: 15966, 12: 110, 13: 15836, 14: 62, 15: 63, 19: 62, 20: 69, 21: 15807, 22: 52, 23: 71, 25: 1}
+[train] +1..25 pairs whose S1 also has a same-number copy in the pool: 0.463
+[test] +1..25 pairs whose S1 also has a same-number copy in the pool: 0.461
+test +1..25 per S1 by country:
+ shape: (3, 4)
+┌─────────────┬────────┬────────┬────────┐
+│ country_key ┆ len    ┆ len_s1 ┆ per_S1 │
+│ ---         ┆ ---    ┆ ---    ┆ ---    │
+│ str         ┆ u32    ┆ u32    ┆ f64    │
+╞═════════════╪════════╪════════╪════════╡
+│ france      ┆ 18486  ┆ 259452 ┆ 0.0713 │
+│ india       ┆ 17277  ┆ 809986 ┆ 0.0213 │
+│ us          ┆ 150790 ┆ 663106 ┆ 0.2274 │
+└─────────────┴────────┴────────┴────────┘
+train +1..25 per S1 by country:
+ shape: (2, 4)
+┌─────────────┬────────┬─────────┬────────┐
+│ country_key ┆ len    ┆ len_s1  ┆ per_S1 │
+│ ---         ┆ ---    ┆ ---     ┆ ---    │
+│ str         ┆ u32    ┆ u32     ┆ f64    │
+╞═════════════╪════════╪═════════╪════════╡
+│ india       ┆ 10351  ┆ 883188  ┆ 0.0117 │
+│ us          ┆ 159745 ┆ 1323633 ┆ 0.1207 │
+└─────────────┴────────┴─────────┴────────┘
+
+=== B. same full address (incl. number) as an S1, name_core differs ===
+
+[train] same-address pairs by name change
+shape: (12, 4)
+┌────────────┬───────┬────────┬─────────────┐
+│ ncat       ┆ label ┆ len    ┆ per_1000_S1 │
+│ ---        ┆ ---   ┆ ---    ┆ ---         │
+│ str        ┆ i32   ┆ u32    ┆ f64         │
+╞════════════╪═══════╪════════╪═════════════╡
+│ add1       ┆ 0     ┆ 226    ┆ 0.1         │
+│ add1       ┆ 1     ┆ 56198  ┆ 25.47       │
+│ drop1      ┆ 0     ┆ 20     ┆ 0.01        │
+│ drop1      ┆ 1     ┆ 77336  ┆ 35.04       │
+│ other      ┆ 0     ┆ 18951  ┆ 8.59        │
+│ …          ┆ …     ┆ …      ┆ …           │
+│ same       ┆ 1     ┆ 864272 ┆ 391.64      │
+│ swap1-typo ┆ 0     ┆ 3059   ┆ 1.39        │
+│ swap1-typo ┆ 1     ┆ 105441 ┆ 47.78       │
+│ swap1-word ┆ 0     ┆ 6605   ┆ 2.99        │
+│ swap1-word ┆ 1     ┆ 178345 ┆ 80.82       │
+└────────────┴───────┴────────┴─────────────┘
+
+[test] same-address pairs by name change
+shape: (6, 4)
+┌────────────┬───────┬────────┬─────────────┐
+│ ncat       ┆ label ┆ len    ┆ per_1000_S1 │
+│ ---        ┆ ---   ┆ ---    ┆ ---         │
+│ str        ┆ i32   ┆ u32    ┆ f64         │
+╞════════════╪═══════╪════════╪═════════════╡
+│ add1       ┆ -1    ┆ 40742  ┆ 23.52       │
+│ drop1      ┆ -1    ┆ 48976  ┆ 28.27       │
+│ other      ┆ -1    ┆ 223276 ┆ 128.87      │
+│ same       ┆ -1    ┆ 596198 ┆ 344.12      │
+│ swap1-typo ┆ -1    ┆ 66407  ┆ 38.33       │
+│ swap1-word ┆ -1    ┆ 130899 ┆ 75.55       │
+└────────────┴───────┴────────┴─────────────┘
+VETO SAFETY (train) add1: 56,424 pairs, share TRUE 0.9960
+VETO SAFETY (train) swap1-word: 184,950 pairs, share TRUE 0.9643
+[train] non-match add1/swap1-word added words: n=6,831; median count of the word among test S1 names=24; top: [('smith', 42), ('jones', 39), ('johnson', 36), ('holdings', 30), ('brown', 27), ('rodriguez', 22), ('hernandez', 21), ('williams', 21), ('wilson', 21), ('martin', 21), ('zetakor', 21), ('davis', 21), ('zetazeta', 20), ('partners', 20), ('kornex', 19), ('avinex', 19), ('thomas', 19), ('miller', 18), ('lumonyx', 18), ('thompson', 18), ('garcia', 18), ('nexquo', 18), ('vionex', 18), ('taylor', 17), ('veraquo', 17)]
+[test] non-match add1/swap1-word added words: n=171,641; median count of the word among test S1 names=5; top: [('services', 27865), ('center', 24858), ('partners', 6819), ('fils', 1889), ('elelpi', 1016), ('groupe', 1001), ('associes', 991), ('developpement', 925), ('tek', 822), ('imtrnesnl', 704), ('phuds', 594), ('club', 587), ('aiti', 582), ('limitet', 565), ('phud', 558), ('praibhet', 523), ('enrji', 522), ('phaumdesn', 480), ('lnc', 479), ('pavr', 463), ('imjiniyrimg', 442), ('imphotek', 405), ('kmsltemts', 391), ('keyr', 386), ('ecole', 385)]
+
+typo swaps (for contrast), train true matches, sample: [(['sohlations'], ['solutions']), (['eemnterprises'], ['enterprises']), (['y0uth'], ['youth']), (['blu'], ['blue']), (['tnust'], ['trust']), (['soisty'], ['society']), (['netw0rk'], ['network']), (['cme'], ['ce'])]
+[ana 01:56:22] DONE

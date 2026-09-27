@@ -1,0 +1,52 @@
+stage 1: 12,218,795 train pairs, 50 features
+  learner: XGBoost (cuda)
+  decoy weights: non-matches mean 1.25, share > 2: 0.068
+  stage 1 fold 0: rounds=377 valid_rows=2,083,765
+  stage 1 fold 1: rounds=468 valid_rows=2,075,431
+  stage 1 fold 2: rounds=384 valid_rows=2,089,395
+  stage 1 fold 3: rounds=373 valid_rows=2,070,910
+  stage 1 fold 4: rounds=357 valid_rows=2,069,636
+  test-like estimate calibration (leaderboard: first submission 0.893, v2 0.941):
+    old model, rule 0.6/0.7 on lockbox: test-like 0.96905  plain 0.97721
+    stage 1,   rule 0.6/0.7 on lockbox: test-like 0.97512  plain 0.97602
+  stage 1 rule tuning on out-of-fold (dev):
+    test-like 0.98144  plain 0.98445  {'method': 'thr', 't1': 0.4, 't2': 0.4}  no-match tau=None
+    test-like 0.98144  plain 0.98445  {'method': 'thr', 't1': 0.3, 't2': 0.4}  no-match tau=None
+    test-like 0.98137  plain 0.98481  {'method': 'thr', 't1': 0.3, 't2': 0.3}  no-match tau=None
+    test-like 0.98137  plain 0.98481  {'method': 'thr', 't1': 0.4, 't2': 0.3}  no-match tau=None
+    test-like 0.98116  plain 0.98417  {'method': 'thr', 't1': 0.2, 't2': 0.4}  no-match tau=None
+    test-like 0.98109  plain 0.98453  {'method': 'thr', 't1': 0.2, 't2': 0.3}  no-match tau=None
+    test-like 0.98099  plain 0.98400  {'method': 'thr', 't1': 0.15, 't2': 0.4}  no-match tau=None
+    test-like 0.98092  plain 0.98436  {'method': 'thr', 't1': 0.15, 't2': 0.3}  no-match tau=None
+  stage 1 LOCKBOX with {'method': 'thr', 't1': 0.4, 't2': 0.4}: test-like 0.98056  plain 0.98384
+  wrote output_s1: 5,962,381 matches
+stage 1 done in 23.2 min (xgb)
+stage 2: cross-encoder score available
+  6,229,941 training pairs (folds 2-4), 53 features
+  learner: XGBoost (cuda)
+  stage 2 fold 2: rounds=141 valid_rows=2,089,395
+  stage 2 fold 3: rounds=144 valid_rows=2,070,910
+  stage 2 fold 4: rounds=151 valid_rows=2,069,636
+  no-match fold 2: rounds=134 valid_rows=56,653
+  no-match fold 3: rounds=128 valid_rows=55,966
+  no-match fold 4: rounds=132 valid_rows=55,924
+  no-match model: S1s without matches in folds 2-4 0.057; mean predicted 0.057
+  stage 2 rule + no-match tuning on out-of-fold (folds 2-4):
+    test-like 0.98598  plain 0.98776  {'method': 'thr', 't1': 0.2, 't2': 0.5}  no-match tau=None
+    test-like 0.98592  plain 0.98771  {'method': 'thr', 't1': 0.3, 't2': 0.5}  no-match tau=None
+    test-like 0.98588  plain 0.98767  {'method': 'thr', 't1': 0.15, 't2': 0.5}  no-match tau=0.6
+    test-like 0.98578  plain 0.98787  {'method': 'thr', 't1': 0.2, 't2': 0.4}  no-match tau=None
+    test-like 0.98574  plain 0.98703  {'method': 'thr', 't1': 0.2, 't2': 0.6}  no-match tau=None
+    test-like 0.98572  plain 0.98781  {'method': 'thr', 't1': 0.3, 't2': 0.4}  no-match tau=None
+    test-like 0.98568  plain 0.98697  {'method': 'thr', 't1': 0.3, 't2': 0.6}  no-match tau=None
+    test-like 0.98568  plain 0.98777  {'method': 'thr', 't1': 0.15, 't2': 0.4}  no-match tau=0.6
+  stage 2 LOCKBOX with {'method': 'thr', 't1': 0.2, 't2': 0.5} tau=None: test-like 0.98614  plain 0.98760
+    india: test-like 0.98201  plain 0.98355
+    us: test-like 0.98890  plain 0.99030
+  test france: 9,826,280 pairs -> 912,699 matches, S1 with none 0.0399
+  test india: 31,089,545 pairs -> 2,673,407 matches, S1 with none 0.0555
+  test us: 23,955,138 pairs -> 2,287,108 matches, S1 with none 0.0502
+  wrote output_s2: 5,873,214 matches
+  France self-training: 300,000 + 300,000 pseudo-labels; France matches 912,699 -> 906,121 (1.1 min)
+  wrote output_s2fr: 5,866,636 matches
+stage 2 done in 16.3 min

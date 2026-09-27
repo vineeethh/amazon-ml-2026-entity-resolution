@@ -1,0 +1,26 @@
+[post 06:18:42] data /kaggle/input/datasets/manideep3183/er-test-bundle/amazon_ml_challenge-main/dataset | run /kaggle/input/notebooks/vuppalavineeth/er-round3-v3 | maps /kaggle/input/datasets/manideep3183/er-test-bundle/amazon_ml_challenge-main/er/artifacts/maps.json | validator /kaggle/input/datasets/manideep3183/er-test-bundle/amazon_ml_challenge-main/utils/validate_submission.py
+train s1: 2,206,821 rows in 35s
+train s2: 5,034,616 rows in 111s
+train s3: 5,285,603 rows in 109s
+test s1: 1,732,544 rows in 29s
+test s2: 4,887,273 rows in 99s
+test s3: 5,082,316 rows in 113s
+  .explode("cand_id").with_columns(pl.col("cand_id").str.strip_chars())
+done
+LOCKBOX: 49,424 S1 with candidates, rule {'method': 'thr', 't1': 0.2, 't2': 0.5}, 166,286 predicted pairs
+  vetoed predicted pairs by label (0 = decoy removed, good; 1 = true match lost): [(0, 3), (1, 153)]
+  macro F0.5 without veto 0.98760 | with veto 0.98728 | change -0.00032
+    india: 0.98355 -> 0.98327
+    us: 0.99030 -> 0.98995
+TEST: 5,873,214 predicted pairs; vetoed 9,566 (by country [('france', 1778), ('india', 1467), ('us', 6321)])
+  wrote s2veto_matching_results.tsv: 1,732,544 rows
+ML Challenge 2026 — submission validator
+  test dir: /kaggle/input/datasets/manideep3183/er-test-bundle/amazon_ml_challenge-main/dataset/test
+  required S1 entities: 1732544
+  valid S2/S3 match IDs: 9969589
+  s2veto_matching_results.tsv: 1732544 rows (89424 empty, 1643120 non-empty).
+  candidate_pairs.tsv: 1732544 rows (0 empty, 1732544 non-empty).
+
+PASS — no blocking issues found. Safe to submit.
+[post 06:30:44] validator PASS -> s2veto_matching_results.tsv.gz
+[post 06:30:44] DONE

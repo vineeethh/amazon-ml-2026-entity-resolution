@@ -1,0 +1,5 @@
+<stdin>:5: DeprecationWarning: In Polars 2.0, the default behavior for `empty_as_null` will change to `False`. To keep the current behavior, explicitly set `empty_as_null=True`.
+variant  matches  per S1  empty S1 share  | by country: matches per S1 / empty share
+s1     5,962,381  3.441  0.0509  | france: 3.55 / 0.0441  india: 3.39 / 0.053  us: 3.47 / 0.0511
+s2     5,873,214  3.390  0.0511  | france: 3.52 / 0.0399  india: 3.3 / 0.0555  us: 3.45 / 0.0502
+s2fr   5,866,636  3.386  0.0513  | france: 3.49 / 0.0409  india: 3.3 / 0.0555  us: 3.45 / 0.0502

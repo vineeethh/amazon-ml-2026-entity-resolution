@@ -1,5 +1,47 @@
 # Continuation: finish the run (steps 10-13), submit, improve
 
+## Round 3 v3 (2026-09-27, branch `round3-v3`): current best
+
+Based on commit `2159aef` of `round3-and-rerank` (before the round-4 commits). Reports of the runs below:
+[er/artifacts/round3_v3/](er/artifacts/round3_v3/).
+
+**Measured on the real data** (`scripts/push_analysis_job.sh`, report `decoy_report.txt`):
+- House-number decoys: same name + street as an S1 with the number shifted up by k in **{1,2,3,4,5,7,9,11,13,21}**
+  only, identically in train and test. In train, same name + street with number +1..25 are 94% non-matches,
+  with -25..-1 99% matches. Train already holds ~160k of them; test has ~1.5-1.9x the rate (US 0.23 per S1).
+- One word added or swapped in the name at the S1's exact address is **96-99.6% a true match** in train (noise adds
+  "services", "center"; in France "groupe", "fils", "associes"). So these are not decoys.
+
+**Changes** (commits on this branch): house-number fingerprint `first_kset` and stage-2 sibling features (a candidate
+with the same name as a strong sibling at a number k lower is the decoy); name-word features (word frequency, swap
+similarity); wider rule grid; stage-2 probabilities saved; synthetic train decoys available but **off** (on, they teach
+the opposite of the data: runs v1/v2 lost ~3-6% of France's matches).
+
+| Lockbox (same sample, never tuned on) | round 3 (LB 0.955) | **v3** |
+|---|---|---|
+| stage 2, test-like / plain | 0.98485 / 0.98672 | **0.98614 / 0.98760** |
+| India / US (test-like) | 0.98074 / 0.98758 | **0.98201 / 0.98890** |
+| test matches | 5,915,194 | 5,873,214 |
+
+Submit `s2_matching_results.tsv.gz` (unzipped, renamed `matching_results.tsv`); not `s2fr` (unvalidated). A
+house-number veto on the final matches was measured on the lockbox and **lowers** the score (it removed 153 true
+matches for 3 decoys): do not apply it. Candidate recall is the remaining cap (India 0.977, US 0.993).
+
+**Run it on Kaggle** (all compute there; repo root, kaggle CLI logged in as `<user>`, a collaborator on the dataset):
+
+```bash
+bash scripts/push_smoke_job.sh <user> manideep3183/er-test-bundle        # ~30 min CPU: every stage on a 2% real sample
+ER_KERNEL_SLUG=er-round3-v3 bash scripts/push_round3_job.sh <user> manideep3183/er-test-bundle   # ~3 h on T4 x2
+bash scripts/push_post_job.sh <user> manideep3183/er-test-bundle <user>/er-round3-v3   # optional: veto check
+bash scripts/push_analysis_job.sh <user> manideep3183/er-test-bundle     # optional: re-measure the decoys
+```
+
+The round-3 job encodes every record itself on both GPUs (~44 min) unless an `er-embed-job` kernel is passed as a
+third argument. Outputs land in the kernel's Output tab: `s1_/s2_/s2fr_matching_results.tsv.gz`,
+`candidate_pairs.tsv.gz`, `report.txt`, `status.txt`, `p2_*.parquet` (stage-2 probabilities).
+
+---
+
 Written 2026-09-25 18:40 IST, during the first full local run on an M4 MacBook (10 cores, 16 GB).
 The run guide is [er/README.md](er/README.md); this file says where that run stopped and how
 anyone can finish it, on any Apple Silicon Mac, without retraining.
